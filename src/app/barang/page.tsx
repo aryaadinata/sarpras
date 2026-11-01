@@ -264,6 +264,17 @@ export default function BarangInventarisPage() {
     // Jika ada targetRoomId atau selectedRoom spesifik, gunakan ruangan tersebut
     const initialRoomId = targetRoomId || (selectedRoom !== "all" ? selectedRoom : "");
 
+    if (!initialRoomId) {
+      Swal.fire({
+        icon: "info",
+        title: "Pilih Ruangan Terlebih Dahulu",
+        text: "Silakan pilih salah satu ruangan pada dropdown di atas tabel sebelum menambahkan inventaris barang.",
+        confirmButtonColor: "#0d9488",
+        confirmButtonText: "Paham",
+      });
+      return;
+    }
+
     setFormData({
       item_code: "",
       name: "",
@@ -899,170 +910,34 @@ export default function BarangInventarisPage() {
                 {/* Scrollable Body */}
                 <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4 text-xs">
 
-                  {/* Mode Penempatan: Inventaris Ruangan vs Non-Ruangan */}
-                  <div className="p-4 rounded-2xl bg-teal-50/70 border border-teal-200/90 space-y-3">
-                      <div>
-                        <label className="block text-xs font-bold text-teal-950 mb-1.5 flex items-center justify-between">
-                          <span className="flex items-center gap-1.5">
-                            <FontAwesomeIcon icon={faDoorOpen} className="text-teal-700" />
-                            <span>1. Pilih Ruangan Terlebih Dahulu *</span>
-                          </span>
-                          {selectedRoomObj && (
-                            <span className="text-[10px] text-teal-700 font-semibold">
-                              {selectedRoomObj.item_types_count || 0} jenis barang saat ini
-                            </span>
-                          )}
-                        </label>
-                        <select
-                          value={formData.room_id}
-                          onChange={(e) => setFormData({ ...formData, room_id: e.target.value })}
-                          required
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-teal-300 text-xs bg-white font-bold text-slate-800 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none transition shadow-2xs"
-                        >
-                          <option value="">-- Silakan Pilih Ruangan Sasaran --</option>
-                          {rooms.map((r) => (
-                            <option key={r.id} value={r.id}>
-                              {r.room_name} ({r.room_code}) &bull; {r.building || "Gedung Utama"} - {r.floor || "Lantai 1"}
-                            </option>
-                          ))}
-                        </select>
+                  {/* Ruangan Penempatan (Otomatis Sesuai Pilihan di Atas Tabel - Tanpa Input Pilih Ruangan Lagi) */}
+                  <div className="p-3.5 rounded-2xl bg-teal-50/90 border border-teal-200/90 flex items-center justify-between">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-8 h-8 rounded-xl bg-teal-600 text-white flex items-center justify-center font-bold shadow-2xs">
+                        <FontAwesomeIcon icon={faDoorOpen} className="text-xs" />
                       </div>
-
-                      {/* Detail Ruangan yang Dipilih */}
-                      {selectedRoomObj ? (
-                        <div className="pt-2 border-t border-teal-200/80 flex flex-wrap items-center justify-between gap-2 text-[11px] text-teal-900">
-                          <div className="flex items-center gap-2">
-                            <span className="font-mono font-bold px-2 py-0.5 rounded-md bg-teal-200/70 text-teal-950 text-[10px]">
-                              {selectedRoomObj.room_code}
-                            </span>
-                            <span>{selectedRoomObj.building || "Gedung Utama"} ({selectedRoomObj.floor || "Lantai 1"})</span>
-                          </div>
-                          <div>
-                            <span className="text-teal-700">PIC: </span>
-                            <strong>{selectedRoomObj.pic_name || "Belum Ditentukan"}</strong>
-                          </div>
-                        </div>
-                      ) : (
-                        <p className="text-[11px] text-teal-700 italic">
-                          Pilih ruangan di mana barang-barang ini berada (misal: Ruang Lab Komputer 1, Ruang Kelas X-A, Ruang Guru).
-                        </p>
-                      )}
+                      <div>
+                        <span className="text-[10px] text-teal-700 font-bold uppercase tracking-wider block">Ruangan Penempatan:</span>
+                        <span className="text-xs font-black text-slate-800">
+                          {selectedRoomObj?.room_name || "Ruangan Terpilih"} {selectedRoomObj?.room_code ? `(${selectedRoomObj.room_code})` : ""}
+                        </span>
+                      </div>
                     </div>
+                    <div className="text-right text-[11px] text-teal-900">
+                      <span className="font-semibold block">{selectedRoomObj?.building || "Gedung Utama"} {selectedRoomObj?.floor ? `(${selectedRoomObj.floor})` : ""}</span>
+                      <span className="text-slate-500 text-[10px]">PIC: {selectedRoomObj?.pic_name || "Petugas Ruangan"}</span>
+                    </div>
+                  </div>
 
                   {/* ======================================================== */}
                   {/* FORM INPUT DETAIL BARANG DI RUANGAN */}
                   {/* ======================================================== */}
                   <div className="space-y-4 pt-1">
-                      <div className="flex items-center gap-2 pb-2 border-b border-slate-100">
-                        <span className="w-5 h-5 rounded-full bg-teal-600 text-white font-bold text-[10px] flex items-center justify-center">
-                          2
-                        </span>
-                        <h4 className="font-bold text-slate-800 text-xs uppercase tracking-wider">
-                          Detail Barang & Foto Fisik
-                        </h4>
-                      </div>
-
-                      {/* FITUR UPLOAD FOTO BARANG DENGAN AUTO-COMPRESS */}
-                      <div className="p-4 rounded-2xl bg-slate-50/90 border border-slate-200 space-y-3">
-                        <div className="flex items-center justify-between">
-                          <label className="block font-bold text-slate-800 text-xs flex items-center gap-1.5">
-                            <FontAwesomeIcon icon={faCamera} className="text-teal-600" />
-                            <span>Foto Fisik Barang (Auto-Compress)</span>
-                          </label>
-                          <span className="text-[10px] text-teal-700 font-semibold bg-teal-50 px-2 py-0.5 rounded-md border border-teal-200">
-                            Kompres Otomatis via Canvas
-                          </span>
-                        </div>
-
-                        {photoPreview ? (
-                          <div className="flex flex-col sm:flex-row items-center gap-4 bg-white p-3 rounded-xl border border-slate-200">
-                            <div className="relative w-28 h-28 rounded-xl overflow-hidden border border-slate-200 shadow-2xs shrink-0 group">
-                              <img
-                                src={photoPreview}
-                                alt="Foto Barang"
-                                className="w-full h-full object-cover"
-                              />
-                              <div
-                                onClick={() => setPreviewPhotoUrl(photoPreview)}
-                                className="absolute inset-0 bg-black/40 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition cursor-pointer text-xs"
-                                title="Perbesar Foto"
-                              >
-                                <FontAwesomeIcon icon={faEye} />
-                              </div>
-                            </div>
-
-                            <div className="flex-1 space-y-1.5 text-xs text-slate-600 w-full">
-                              <p className="font-bold text-slate-900 flex items-center gap-1.5 text-emerald-600">
-                                <FontAwesomeIcon icon={faCheckCircle} />
-                                <span>Foto Siap Digunakan</span>
-                              </p>
-                              {photoCompressionInfo && (
-                                <div className="p-2 rounded-lg bg-teal-50 text-[11px] text-teal-800 border border-teal-200/80 space-y-0.5">
-                                  <div className="flex justify-between">
-                                    <span>Ukuran Asli:</span>
-                                    <strong className="text-slate-600">{formatBytes(photoCompressionInfo.originalSize)}</strong>
-                                  </div>
-                                  <div className="flex justify-between">
-                                    <span>Setelah Kompresi:</span>
-                                    <strong className="text-emerald-700">{formatBytes(photoCompressionInfo.compressedSize)}</strong>
-                                  </div>
-                                  <p className="text-[10px] text-emerald-700 font-bold pt-0.5">
-                                    Hemat {photoCompressionInfo.savedPercent}% ukuran penyimpanan!
-                                  </p>
-                                </div>
-                              )}
-
-                              <div className="flex items-center gap-2 pt-1">
-                                <button
-                                  type="button"
-                                  onClick={() => fileInputRef.current?.click()}
-                                  className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer"
-                                >
-                                  Ganti Foto
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={handleRemovePhoto}
-                                  className="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold transition cursor-pointer"
-                                >
-                                  Hapus Foto
-                                </button>
-                              </div>
-                            </div>
-                          </div>
-                        ) : (
-                          <div
-                            onClick={() => fileInputRef.current?.click()}
-                            className="p-5 border-2 border-dashed border-slate-300 hover:border-teal-500 rounded-xl bg-white text-center cursor-pointer transition group"
-                          >
-                            <input
-                              type="file"
-                              ref={fileInputRef}
-                              onChange={handlePhotoUpload}
-                              accept="image/*"
-                              className="hidden"
-                            />
-                            {isCompressing ? (
-                              <div className="py-2 text-teal-600 flex flex-col items-center">
-                                <FontAwesomeIcon icon={faSpinner} className="animate-spin text-2xl mb-1.5" />
-                                <span className="font-semibold text-xs">Mengompresi & Memproses Gambar...</span>
-                              </div>
-                            ) : (
-                              <div className="flex flex-col items-center text-slate-500 group-hover:text-teal-600 transition">
-                                <div className="w-10 h-10 rounded-xl bg-slate-100 group-hover:bg-teal-50 flex items-center justify-center text-lg mb-2 transition">
-                                  <FontAwesomeIcon icon={faCloudArrowUp} />
-                                </div>
-                                <p className="font-bold text-xs text-slate-700 group-hover:text-teal-700">
-                                  Klik untuk Ambil / Upload Foto Barang
-                                </p>
-                                <p className="text-[10px] text-slate-400 mt-0.5">
-                                  Mendukung kamera HP & file gambar. Otomatis dikompresi agar hemat memori & cepat dimuat.
-                                </p>
-                              </div>
-                            )}
-                          </div>
-                        )}
-                      </div>
+                    <div className="flex items-center gap-2 pb-2 border-b border-slate-100">
+                      <h4 className="font-bold text-slate-800 text-xs uppercase tracking-wider">
+                        Detail Spesifikasi Barang
+                      </h4>
+                    </div>
 
                       {/* Baris 1: Kode Barang (Opsional/Otomatis) & Nama Barang */}
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -1218,6 +1093,108 @@ export default function BarangInventarisPage() {
                         />
                       </div>
                     </div>
+
+                      {/* FITUR UPLOAD FOTO BARANG DENGAN AUTO-COMPRESS */}
+                      <div className="p-4 rounded-2xl bg-slate-50/90 border border-slate-200 space-y-3">
+                        <div className="flex items-center justify-between">
+                          <label className="block font-bold text-slate-800 text-xs flex items-center gap-1.5">
+                            <FontAwesomeIcon icon={faCamera} className="text-teal-600" />
+                            <span>Foto Fisik Barang (Auto-Compress)</span>
+                          </label>
+                          <span className="text-[10px] text-teal-700 font-semibold bg-teal-50 px-2 py-0.5 rounded-md border border-teal-200">
+                            Kompres Otomatis via Canvas
+                          </span>
+                        </div>
+
+                        {photoPreview ? (
+                          <div className="flex flex-col sm:flex-row items-center gap-4 bg-white p-3 rounded-xl border border-slate-200">
+                            <div className="relative w-28 h-28 rounded-xl overflow-hidden border border-slate-200 shadow-2xs shrink-0 group">
+                              <img
+                                src={photoPreview}
+                                alt="Foto Barang"
+                                className="w-full h-full object-cover"
+                              />
+                              <div
+                                onClick={() => setPreviewPhotoUrl(photoPreview)}
+                                className="absolute inset-0 bg-black/40 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition cursor-pointer text-xs"
+                                title="Perbesar Foto"
+                              >
+                                <FontAwesomeIcon icon={faEye} />
+                              </div>
+                            </div>
+
+                            <div className="flex-1 space-y-1.5 text-xs text-slate-600 w-full">
+                              <p className="font-bold text-slate-900 flex items-center gap-1.5 text-emerald-600">
+                                <FontAwesomeIcon icon={faCheckCircle} />
+                                <span>Foto Siap Digunakan</span>
+                              </p>
+                              {photoCompressionInfo && (
+                                <div className="p-2 rounded-lg bg-teal-50 text-[11px] text-teal-800 border border-teal-200/80 space-y-0.5">
+                                  <div className="flex justify-between">
+                                    <span>Ukuran Asli:</span>
+                                    <strong className="text-slate-600">{formatBytes(photoCompressionInfo.originalSize)}</strong>
+                                  </div>
+                                  <div className="flex justify-between">
+                                    <span>Setelah Kompresi:</span>
+                                    <strong className="text-emerald-700">{formatBytes(photoCompressionInfo.compressedSize)}</strong>
+                                  </div>
+                                  <p className="text-[10px] text-emerald-700 font-bold pt-0.5">
+                                    Hemat {photoCompressionInfo.savedPercent}% ukuran penyimpanan!
+                                  </p>
+                                </div>
+                              )}
+
+                              <div className="flex items-center gap-2 pt-1">
+                                <button
+                                  type="button"
+                                  onClick={() => fileInputRef.current?.click()}
+                                  className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer"
+                                >
+                                  Ganti Foto
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={handleRemovePhoto}
+                                  className="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold transition cursor-pointer"
+                                >
+                                  Hapus Foto
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        ) : (
+                          <div
+                            onClick={() => fileInputRef.current?.click()}
+                            className="p-5 border-2 border-dashed border-slate-300 hover:border-teal-500 rounded-xl bg-white text-center cursor-pointer transition group"
+                          >
+                            <input
+                              type="file"
+                              ref={fileInputRef}
+                              onChange={handlePhotoUpload}
+                              accept="image/*"
+                              className="hidden"
+                            />
+                            {isCompressing ? (
+                              <div className="py-2 text-teal-600 flex flex-col items-center">
+                                <FontAwesomeIcon icon={faSpinner} className="animate-spin text-2xl mb-1.5" />
+                                <span className="font-semibold text-xs">Mengompresi & Memproses Gambar...</span>
+                              </div>
+                            ) : (
+                              <div className="flex flex-col items-center text-slate-500 group-hover:text-teal-600 transition">
+                                <div className="w-10 h-10 rounded-xl bg-slate-100 group-hover:bg-teal-50 flex items-center justify-center text-lg mb-2 transition">
+                                  <FontAwesomeIcon icon={faCloudArrowUp} />
+                                </div>
+                                <p className="font-bold text-xs text-slate-700 group-hover:text-teal-700">
+                                  Klik untuk Ambil / Upload Foto Barang
+                                </p>
+                                <p className="text-[10px] text-slate-400 mt-0.5">
+                                  Mendukung kamera HP & file gambar. Otomatis dikompresi agar hemat memori & cepat dimuat.
+                                </p>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
                 </div>
 
                 {/* Footer Modal dengan Opsi Tetap di Ruangan */}
