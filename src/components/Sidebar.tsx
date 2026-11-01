@@ -15,6 +15,7 @@ import {
   faXmark,
   faQrcode,
   faFileLines,
+  faPlus,
 } from "@fortawesome/free-solid-svg-icons";
 
 interface SidebarProps {
@@ -37,6 +38,12 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       href: "/ruangan",
       icon: faDoorOpen,
       desc: "Master ruang & QR pintu ruangan",
+    },
+    {
+      name: "Input Inventaris Ruang",
+      href: "/barang/input",
+      icon: faPlus,
+      desc: "Alur input aset bertahap per ruangan",
     },
     {
       name: "Inventaris Barang / Aset",

@@ -577,14 +577,23 @@ export default function BarangInventarisPage() {
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => handleOpenCreate()}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs shadow-xs transition cursor-pointer active:scale-95"
-          >
-            <FontAwesomeIcon icon={faPlus} className="text-xs" />
-            <span>Tambah Aset Baru</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/barang/input"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs shadow-xs transition cursor-pointer active:scale-95"
+            >
+              <FontAwesomeIcon icon={faPlus} className="text-xs" />
+              <span>Input Inventaris Ruang</span>
+            </Link>
+            <button
+              type="button"
+              onClick={() => handleOpenCreate()}
+              className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition cursor-pointer active:scale-95 border border-slate-200"
+              title="Modal Cepat / Non-Ruangan"
+            >
+              <span>+ Cepat</span>
+            </button>
+          </div>
         </div>
 
         {/* TABS TIPE PENEMPATAN */}
