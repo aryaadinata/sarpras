@@ -17,6 +17,11 @@ import {
   faDownload,
   faXmark,
   faEye,
+  faTableList,
+  faTableCellsLarge,
+  faUsers,
+  faPhone,
+  faIdCard,
 } from "@fortawesome/free-solid-svg-icons";
 import Swal from "sweetalert2";
 import QRCode from "qrcode";
@@ -44,6 +49,7 @@ export default function RuanganPage() {
   const [rooms, setRooms] = useState<Room[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [viewMode, setViewMode] = useState<"table" | "grid">("table");
 
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -216,6 +222,8 @@ export default function RuanganPage() {
     link.click();
   };
 
+  const totalAllUnits = rooms.reduce((acc, r) => acc + (Number(r.total_units) || 0), 0);
+
   return (
     <DashboardShell>
       <div className="space-y-6">
@@ -232,10 +240,40 @@ export default function RuanganPage() {
           </div>
 
           <div className="flex items-center gap-2.5">
+            {/* View Switcher Toggle */}
+            <div className="inline-flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
+              <button
+                type="button"
+                onClick={() => setViewMode("table")}
+                title="Tampilan Tabel"
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                  viewMode === "table"
+                    ? "bg-white text-teal-700 shadow-2xs"
+                    : "text-slate-500 hover:text-slate-800"
+                }`}
+              >
+                <FontAwesomeIcon icon={faTableList} className="text-xs" />
+                <span className="hidden sm:inline">Tabel</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("grid")}
+                title="Tampilan Grid Kartu"
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                  viewMode === "grid"
+                    ? "bg-white text-teal-700 shadow-2xs"
+                    : "text-slate-500 hover:text-slate-800"
+                }`}
+              >
+                <FontAwesomeIcon icon={faTableCellsLarge} className="text-xs" />
+                <span className="hidden sm:inline">Kartu</span>
+              </button>
+            </div>
+
             <button
               type="button"
               onClick={() => handleOpenModal()}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs shadow-xs transition cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs shadow-xs transition cursor-pointer active:scale-95"
             >
               <FontAwesomeIcon icon={faPlus} className="text-xs" />
               <span>Tambah Ruangan</span>
@@ -243,8 +281,8 @@ export default function RuanganPage() {
           </div>
         </div>
 
-        {/* Pencarian & Filter */}
-        <div className="flex items-center justify-between gap-4">
+        {/* Pencarian & Ringkasan */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
           <div className="relative flex-1 max-w-md">
             <FontAwesomeIcon
               icon={faMagnifyingGlass}
@@ -254,110 +292,279 @@ export default function RuanganPage() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari kode ruangan, nama ruang, atau gedung..."
+              placeholder="Cari kode ruangan, nama ruang, gedung, atau PIC..."
               className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition shadow-2xs"
             />
           </div>
-          <span className="text-xs text-slate-500 font-medium hidden sm:inline">
-            Total {rooms.length} Ruangan
-          </span>
+
+          <div className="flex items-center gap-4 text-xs text-slate-600 self-end sm:self-auto">
+            <span className="bg-white px-3 py-1.5 rounded-xl border border-slate-200 shadow-2xs">
+              Total <strong className="text-slate-900">{rooms.length}</strong> Ruangan
+            </span>
+            <span className="bg-teal-50 text-teal-800 px-3 py-1.5 rounded-xl border border-teal-200 font-semibold shadow-2xs">
+              <FontAwesomeIcon icon={faBoxesStacked} className="text-teal-600 mr-1.5" />
+              {totalAllUnits} Total Unit Aset
+            </span>
+          </div>
         </div>
 
-        {/* Grid Kartu Ruangan */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {loading ? (
-            <div className="col-span-full py-12 text-center text-xs text-slate-400">
-              Memuat daftar ruangan...
-            </div>
-          ) : rooms.length === 0 ? (
-            <div className="col-span-full py-12 text-center text-xs text-slate-400 bg-white rounded-2xl border border-slate-200">
-              Tidak ada ruangan ditemukan.
-            </div>
-          ) : (
-            rooms.map((room) => (
-              <div
-                key={room.id}
-                className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-2xs hover:shadow-md transition flex flex-col justify-between"
-              >
-                <div>
-                  <div className="flex items-start justify-between gap-3 mb-2">
-                    <span className="font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-teal-50 text-teal-700 border border-teal-200">
-                      {room.room_code}
-                    </span>
-                    <span className="text-[11px] font-semibold text-slate-500 flex items-center gap-1">
-                      <FontAwesomeIcon icon={faBuilding} className="text-slate-400 text-[10px]" />
-                      <span>{room.building || "Gedung Utama"} ({room.floor || "Lantai 1"})</span>
-                    </span>
-                  </div>
-
-                  <h3 className="text-sm font-bold text-slate-900 leading-snug">
-                    {room.room_name}
-                  </h3>
-
-                  <div className="mt-3.5 space-y-1.5 text-xs text-slate-600 pt-3 border-t border-slate-100">
-                    <div className="flex items-center justify-between text-[11px]">
-                      <span className="text-slate-500 flex items-center gap-1.5">
-                        <FontAwesomeIcon icon={faUserTie} className="text-slate-400 text-xs" />
-                        <span>Penanggung Jawab:</span>
-                      </span>
-                      <span className="font-semibold text-slate-800">
-                        {room.pic_name || "Belum Ditentukan"}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center justify-between text-[11px]">
-                      <span className="text-slate-500 flex items-center gap-1.5">
-                        <FontAwesomeIcon icon={faBoxesStacked} className="text-slate-400 text-xs" />
-                        <span>Total Aset di Ruang:</span>
-                      </span>
-                      <span className="font-bold text-teal-700">
-                        {room.item_types_count} jenis ({room.total_units} unit)
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Tombol Aksi Ruangan */}
-                <div className="mt-5 pt-3.5 border-t border-slate-100 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => handleShowQr(room)}
-                      className="p-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition cursor-pointer"
-                      title="Lihat & Download QR Pintu Ruangan"
-                    >
-                      <FontAwesomeIcon icon={faQrcode} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleOpenModal(room)}
-                      className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer"
-                      title="Edit Data Ruangan"
-                    >
-                      <FontAwesomeIcon icon={faPenToSquare} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteRoom(room)}
-                      className="p-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold transition cursor-pointer"
-                      title="Hapus Ruangan"
-                    >
-                      <FontAwesomeIcon icon={faTrashCan} />
-                    </button>
-                  </div>
-
-                  <Link
-                    href={`/ruangan/${room.id}/kir`}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 font-bold text-xs border border-teal-200 transition"
-                  >
-                    <FontAwesomeIcon icon={faPrint} className="text-xs" />
-                    <span>Cetak KIR</span>
-                  </Link>
-                </div>
+        {/* ========================================================================= */}
+        {/* VIEW MODE 1: TABEL DATA RUANGAN & KIR (DEFAULT) */}
+        {/* ========================================================================= */}
+        {viewMode === "table" && (
+          <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
+            {loading ? (
+              <div className="py-16 text-center text-xs text-slate-400">
+                <div className="w-6 h-6 border-2 border-teal-500 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
+                Memuat data ruangan dan inventaris...
               </div>
-            ))
-          )}
-        </div>
+            ) : rooms.length === 0 ? (
+              <div className="py-16 text-center text-xs text-slate-400">
+                <FontAwesomeIcon icon={faDoorOpen} className="text-3xl text-slate-300 mb-2" />
+                <p className="font-semibold text-slate-700">Tidak ada ruangan ditemukan</p>
+                <p className="text-[11px] text-slate-400 mt-0.5">Coba gunakan kata kunci pencarian lain atau tambahkan ruangan baru.</p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-50/90 border-b border-slate-200 text-slate-600 font-bold uppercase text-[10px] tracking-wider">
+                    <tr>
+                      <th className="py-3.5 px-4 w-12 text-center">No</th>
+                      <th className="py-3.5 px-4">Kode Ruang</th>
+                      <th className="py-3.5 px-4">Nama Ruangan</th>
+                      <th className="py-3.5 px-4">Lokasi & Gedung</th>
+                      <th className="py-3.5 px-4">Penanggung Jawab (PIC)</th>
+                      <th className="py-3.5 px-4 text-center">Kapasitas</th>
+                      <th className="py-3.5 px-4 text-center">Total Aset</th>
+                      <th className="py-3.5 px-4 text-center">Dokumen KIR</th>
+                      <th className="py-3.5 px-4 text-right pr-6">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {rooms.map((room, idx) => (
+                      <tr
+                        key={room.id}
+                        className="hover:bg-teal-50/30 transition-colors group"
+                      >
+                        {/* NO */}
+                        <td className="py-3.5 px-4 text-center text-slate-400 font-mono">
+                          {idx + 1}
+                        </td>
+
+                        {/* KODE RUANG */}
+                        <td className="py-3.5 px-4">
+                          <span className="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-teal-50 text-teal-800 border border-teal-200/80 inline-block shadow-2xs">
+                            {room.room_code}
+                          </span>
+                        </td>
+
+                        {/* NAMA RUANGAN */}
+                        <td className="py-3.5 px-4">
+                          <div className="font-bold text-slate-900 group-hover:text-teal-700 transition">
+                            {room.room_name}
+                          </div>
+                          {room.description && (
+                            <p className="text-[11px] text-slate-400 truncate max-w-xs mt-0.5" title={room.description}>
+                              {room.description}
+                            </p>
+                          )}
+                        </td>
+
+                        {/* LOKASI GEDUNG & LANTAI */}
+                        <td className="py-3.5 px-4">
+                          <div className="flex items-center gap-1.5 text-slate-700 font-medium">
+                            <FontAwesomeIcon icon={faBuilding} className="text-slate-400 text-xs" />
+                            <span>{room.building || "Gedung Utama"}</span>
+                          </div>
+                          <span className="text-[11px] text-slate-500 block pl-4">
+                            {room.floor || "Lantai 1"}
+                          </span>
+                        </td>
+
+                        {/* PENANGGUNG JAWAB (PIC) */}
+                        <td className="py-3.5 px-4">
+                          <div className="flex items-center gap-1.5 font-semibold text-slate-800">
+                            <FontAwesomeIcon icon={faUserTie} className="text-slate-400 text-xs" />
+                            <span>{room.pic_name || "Belum Ditentukan"}</span>
+                          </div>
+                          {room.pic_nip && (
+                            <span className="text-[10px] text-slate-400 font-mono block pl-4">
+                              NIP: {room.pic_nip}
+                            </span>
+                          )}
+                        </td>
+
+                        {/* KAPASITAS */}
+                        <td className="py-3.5 px-4 text-center">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700">
+                            <FontAwesomeIcon icon={faUsers} className="text-[10px] text-slate-400" />
+                            <span>{room.capacity || 36} Org</span>
+                          </span>
+                        </td>
+
+                        {/* TOTAL ASET */}
+                        <td className="py-3.5 px-4 text-center">
+                          <span className="font-bold text-teal-700 text-xs block">
+                            {room.item_types_count} Jenis
+                          </span>
+                          <span className="text-[11px] text-slate-500 font-medium block">
+                            ({room.total_units} unit)
+                          </span>
+                        </td>
+
+                        {/* DOKUMEN CETAK KIR */}
+                        <td className="py-3.5 px-4 text-center">
+                          <Link
+                            href={`/ruangan/${room.id}/kir`}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs shadow-xs transition active:scale-95 cursor-pointer whitespace-nowrap"
+                          >
+                            <FontAwesomeIcon icon={faPrint} className="text-xs" />
+                            <span>Cetak KIR</span>
+                          </Link>
+                        </td>
+
+                        {/* AKSI */}
+                        <td className="py-3.5 px-4 text-right pr-6">
+                          <div className="inline-flex items-center gap-1.5">
+                            {/* Tombol QR Pintu */}
+                            <button
+                              type="button"
+                              onClick={() => handleShowQr(room)}
+                              title="Lihat & Download QR Pintu Ruangan"
+                              className="w-8 h-8 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 flex items-center justify-center transition cursor-pointer shadow-2xs"
+                            >
+                              <FontAwesomeIcon icon={faQrcode} className="text-xs" />
+                            </button>
+
+                            {/* Tombol Edit */}
+                            <button
+                              type="button"
+                              onClick={() => handleOpenModal(room)}
+                              title="Edit Data Ruangan"
+                              className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition cursor-pointer shadow-2xs"
+                            >
+                              <FontAwesomeIcon icon={faPenToSquare} className="text-xs" />
+                            </button>
+
+                            {/* Tombol Hapus */}
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteRoom(room)}
+                              title="Hapus Ruangan"
+                              className="w-8 h-8 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center transition cursor-pointer shadow-2xs"
+                            >
+                              <FontAwesomeIcon icon={faTrashCan} className="text-xs" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ========================================================================= */}
+        {/* VIEW MODE 2: GRID KARTU RUANGAN */}
+        {/* ========================================================================= */}
+        {viewMode === "grid" && (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {loading ? (
+              <div className="col-span-full py-16 text-center text-xs text-slate-400">
+                Memuat daftar ruangan...
+              </div>
+            ) : rooms.length === 0 ? (
+              <div className="col-span-full py-16 text-center text-xs text-slate-400 bg-white rounded-2xl border border-slate-200">
+                Tidak ada ruangan ditemukan.
+              </div>
+            ) : (
+              rooms.map((room) => (
+                <div
+                  key={room.id}
+                  className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-2xs hover:shadow-md transition flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-3 mb-2">
+                      <span className="font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-teal-50 text-teal-700 border border-teal-200">
+                        {room.room_code}
+                      </span>
+                      <span className="text-[11px] font-semibold text-slate-500 flex items-center gap-1">
+                        <FontAwesomeIcon icon={faBuilding} className="text-slate-400 text-[10px]" />
+                        <span>{room.building || "Gedung Utama"} ({room.floor || "Lantai 1"})</span>
+                      </span>
+                    </div>
+
+                    <h3 className="text-sm font-bold text-slate-900 leading-snug">
+                      {room.room_name}
+                    </h3>
+
+                    <div className="mt-3.5 space-y-1.5 text-xs text-slate-600 pt-3 border-t border-slate-100">
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="text-slate-500 flex items-center gap-1.5">
+                          <FontAwesomeIcon icon={faUserTie} className="text-slate-400 text-xs" />
+                          <span>Penanggung Jawab:</span>
+                        </span>
+                        <span className="font-semibold text-slate-800">
+                          {room.pic_name || "Belum Ditentukan"}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="text-slate-500 flex items-center gap-1.5">
+                          <FontAwesomeIcon icon={faBoxesStacked} className="text-slate-400 text-xs" />
+                          <span>Total Aset di Ruang:</span>
+                        </span>
+                        <span className="font-bold text-teal-700">
+                          {room.item_types_count} jenis ({room.total_units} unit)
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Tombol Aksi Ruangan */}
+                  <div className="mt-5 pt-3.5 border-t border-slate-100 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleShowQr(room)}
+                        className="p-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition cursor-pointer"
+                        title="Lihat & Download QR Pintu Ruangan"
+                      >
+                        <FontAwesomeIcon icon={faQrcode} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenModal(room)}
+                        className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer"
+                        title="Edit Data Ruangan"
+                      >
+                        <FontAwesomeIcon icon={faPenToSquare} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteRoom(room)}
+                        className="p-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold transition cursor-pointer"
+                        title="Hapus Ruangan"
+                      >
+                        <FontAwesomeIcon icon={faTrashCan} />
+                      </button>
+                    </div>
+
+                    <Link
+                      href={`/ruangan/${room.id}/kir`}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs shadow-xs transition"
+                    >
+                      <FontAwesomeIcon icon={faPrint} className="text-xs" />
+                      <span>Cetak KIR</span>
+                    </Link>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        )}
 
         {/* MODAL TAMBAH / EDIT RUANGAN */}
         {isModalOpen && (
@@ -548,4 +755,3 @@ export default function RuanganPage() {
     </DashboardShell>
   );
 }
-
