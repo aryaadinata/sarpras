@@ -589,9 +589,50 @@ export default function BarangInventarisPage() {
         </div>
 
         {/* ======================================================== */}
-        {/* BAR PILIH RUANGAN & TAMBAH BARANG (TEPAT DI ATAS TABEL - 1 BARIS) */}
+        {/* BAR PENCARIAN & PILIH RUANGAN (1 BARIS SEJAJAR: CARI & FILTER DI KIRI, RUANGAN DI KANAN) */}
         <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs px-4 py-3 flex items-center justify-between gap-3 overflow-x-auto flex-nowrap scrollbar-thin">
-          {/* SISI KIRI: Dropdown Pilih Ruangan + Tombol Tambah Barang & Cetak KIR (1 Baris Sejajar) */}
+          {/* SISI KIRI: Pencarian Cepat & Filter Kategori / Kondisi */}
+          <div className="flex items-center gap-2 shrink-0 flex-nowrap">
+            <div className="relative w-36 sm:w-48">
+              <FontAwesomeIcon
+                icon={faMagnifyingGlass}
+                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"
+              />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Cari aset..."
+                className="w-full pl-7 pr-2.5 py-1.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none"
+              />
+            </div>
+
+            <select
+              value={selectedCategory}
+              onChange={(e) => setSelectedCategory(e.target.value)}
+              className="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs bg-white text-slate-700 outline-none max-w-[150px] truncate"
+            >
+              <option value="all">Semua Kategori</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.category_name}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={selectedCondition}
+              onChange={(e) => setSelectedCondition(e.target.value)}
+              className="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs bg-white text-slate-700 outline-none"
+            >
+              <option value="all">Semua Kondisi</option>
+              <option value="Baik">Baik</option>
+              <option value="Rusak Ringan">Rusak Ringan</option>
+              <option value="Rusak Berat">Rusak Berat</option>
+            </select>
+          </div>
+
+          {/* SISI KANAN: Dropdown Pilih Ruangan + Tombol Tambah Barang & Cetak KIR */}
           <div className="flex items-center gap-2 shrink-0 flex-nowrap">
             <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5 whitespace-nowrap">
               <FontAwesomeIcon icon={faDoorOpen} className="text-teal-600 text-sm" />
@@ -632,47 +673,6 @@ export default function BarangInventarisPage() {
                 </Link>
               </>
             )}
-          </div>
-
-          {/* SISI KANAN: Pencarian Cepat & Filter Kategori (1 Baris Sejajar) */}
-          <div className="flex items-center gap-2 shrink-0 flex-nowrap">
-            <div className="relative w-36 sm:w-44">
-              <FontAwesomeIcon
-                icon={faMagnifyingGlass}
-                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"
-              />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Cari aset..."
-                className="w-full pl-7 pr-2.5 py-1.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none"
-              />
-            </div>
-
-            <select
-              value={selectedCategory}
-              onChange={(e) => setSelectedCategory(e.target.value)}
-              className="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs bg-white text-slate-700 outline-none max-w-[150px] truncate"
-            >
-              <option value="all">Semua Kategori</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.category_name}
-                </option>
-              ))}
-            </select>
-
-            <select
-              value={selectedCondition}
-              onChange={(e) => setSelectedCondition(e.target.value)}
-              className="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs bg-white text-slate-700 outline-none"
-            >
-              <option value="all">Semua Kondisi</option>
-              <option value="Baik">Baik</option>
-              <option value="Rusak Ringan">Rusak Ringan</option>
-              <option value="Rusak Berat">Rusak Berat</option>
-            </select>
           </div>
         </div>
 

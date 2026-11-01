@@ -421,7 +421,7 @@ export default function RuanganPage() {
                               title="Input barang baru ke ruangan ini"
                             >
                               <FontAwesomeIcon icon={faPlus} className="text-[10px]" />
-                              <span>+ Input Barang</span>
+                              <span>Barang</span>
                             </Link>
 
                             <Link
