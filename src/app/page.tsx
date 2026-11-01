@@ -228,14 +228,17 @@ export default function SarprasDashboardPage() {
               </div>
 
               {/* Mobile */}
-              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/70">
+              <Link
+                href="/aset-bergerak"
+                className="p-4 rounded-xl bg-slate-50 hover:bg-indigo-50/50 border border-slate-200/70 transition block group cursor-pointer"
+              >
                 <div className="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center text-xs mb-2">
                   <FontAwesomeIcon icon={faMobileScreen} />
                 </div>
-                <p className="text-[11px] font-bold text-slate-500">Aset Bergerak</p>
+                <p className="text-[11px] font-bold text-slate-500 group-hover:text-indigo-700">Aset Bergerak &rarr;</p>
                 <p className="text-lg font-black text-slate-900 mt-1">{mobilePlacementUnits} <span className="text-xs font-normal text-slate-500">unit</span></p>
-                <p className="text-[10px] text-indigo-600 mt-0.5">Laptop/Kamera/Sound</p>
-              </div>
+                <p className="text-[10px] text-indigo-600 mt-0.5">Laptop/Kamera/Mic</p>
+              </Link>
 
               {/* Outdoor */}
               <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/70">
