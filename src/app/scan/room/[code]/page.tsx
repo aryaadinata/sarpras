@@ -171,3 +171,4 @@ export default function ScanRoomPage({ params }: { params: Promise<{ code: strin
     </div>
   );
 }
+

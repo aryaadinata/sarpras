@@ -146,3 +146,4 @@ export default function ScanItemPage({ params }: { params: Promise<{ code: strin
     </div>
   );
 }
+

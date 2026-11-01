@@ -318,3 +318,4 @@ export default function CetakKirPage({ params }: { params: Promise<{ id: string 
     </div>
   );
 }
+

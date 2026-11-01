@@ -17,6 +17,8 @@ interface AuthContextType {
   user: AuthUser | null;
   token: string | null;
   role: string;
+  isSuperadmin: boolean;
+  hasAccess: boolean;
   isLoading: boolean;
   login: (token: string, user: AuthUser) => void;
   logout: () => void;
@@ -129,6 +131,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const role = user?.role?.toLowerCase() || "";
+  const isSuperadmin = Boolean(
+    user &&
+      (role === "superadmin" ||
+        user.username === "administrator" ||
+        user.username === "admin" ||
+        user.identifier === "administrator" ||
+        user.identifier === "admin")
+  );
+  const allowedModules = user?.allowed_modules || [];
+  const hasAccess = Boolean(
+    user &&
+      (isSuperadmin ||
+        allowedModules.length === 0 ||
+        allowedModules.includes("sarpras") ||
+        allowedModules.includes("siak"))
+  );
 
   return (
     <AuthContext.Provider
@@ -136,6 +154,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         user,
         token,
         role,
+        isSuperadmin,
+        hasAccess,
         isLoading,
         login,
         logout,
@@ -153,3 +173,4 @@ export const useAuth = () => {
   }
   return context;
 };
+
