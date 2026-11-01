@@ -336,7 +336,7 @@ export default function RuanganPage() {
                       <th className="py-3.5 px-4">Penanggung Jawab (PIC)</th>
                       <th className="py-3.5 px-4 text-center">Kapasitas</th>
                       <th className="py-3.5 px-4 text-center">Total Aset</th>
-                      <th className="py-3.5 px-4 text-center">Dokumen KIR</th>
+                      <th className="py-3.5 px-4 text-center">Aset & Dokumen Ruang</th>
                       <th className="py-3.5 px-4 text-right pr-6">Aksi</th>
                     </tr>
                   </thead>
@@ -412,15 +412,26 @@ export default function RuanganPage() {
                           </span>
                         </td>
 
-                        {/* DOKUMEN CETAK KIR */}
+                        {/* INPUT BARANG & CETAK KIR */}
                         <td className="py-3.5 px-4 text-center">
-                          <Link
-                            href={`/ruangan/${room.id}/kir`}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs shadow-xs transition active:scale-95 cursor-pointer whitespace-nowrap"
-                          >
-                            <FontAwesomeIcon icon={faPrint} className="text-xs" />
-                            <span>Cetak KIR</span>
-                          </Link>
+                          <div className="inline-flex items-center gap-1.5">
+                            <Link
+                              href={`/barang?roomId=${room.id}&openAdd=true`}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 font-bold text-xs border border-teal-200 transition active:scale-95 cursor-pointer whitespace-nowrap shadow-2xs"
+                              title="Input barang baru ke ruangan ini"
+                            >
+                              <FontAwesomeIcon icon={faPlus} className="text-[10px]" />
+                              <span>+ Input Barang</span>
+                            </Link>
+
+                            <Link
+                              href={`/ruangan/${room.id}/kir`}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs shadow-xs transition active:scale-95 cursor-pointer whitespace-nowrap"
+                            >
+                              <FontAwesomeIcon icon={faPrint} className="text-xs" />
+                              <span>Cetak KIR</span>
+                            </Link>
+                          </div>
                         </td>
 
                         {/* AKSI */}
@@ -552,13 +563,24 @@ export default function RuanganPage() {
                       </button>
                     </div>
 
-                    <Link
-                      href={`/ruangan/${room.id}/kir`}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs shadow-xs transition"
-                    >
-                      <FontAwesomeIcon icon={faPrint} className="text-xs" />
-                      <span>Cetak KIR</span>
-                    </Link>
+                    <div className="inline-flex items-center gap-1.5">
+                      <Link
+                        href={`/barang?roomId=${room.id}&openAdd=true`}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 font-bold text-xs border border-teal-200 transition active:scale-95 cursor-pointer"
+                        title="Input barang ke ruangan ini"
+                      >
+                        <FontAwesomeIcon icon={faPlus} className="text-[10px]" />
+                        <span>+ Input</span>
+                      </Link>
+
+                      <Link
+                        href={`/ruangan/${room.id}/kir`}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs shadow-xs transition"
+                      >
+                        <FontAwesomeIcon icon={faPrint} className="text-xs" />
+                        <span>Cetak KIR</span>
+                      </Link>
+                    </div>
                   </div>
                 </div>
               ))

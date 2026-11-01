@@ -91,6 +91,16 @@ export default function ScanItemPage({ params }: { params: Promise<{ code: strin
             {item.brand_type || "Spesifikasi Standar"} {item.serial_number ? `&bull; S/N: ${item.serial_number}` : ""}
           </p>
 
+          {item.photo && (
+            <div className="mt-3.5 rounded-xl overflow-hidden border border-slate-700/80 bg-slate-900/60 max-h-56 flex items-center justify-center">
+              <img
+                src={item.photo}
+                alt={item.name}
+                className="w-full max-h-56 object-cover"
+              />
+            </div>
+          )}
+
           <div className="grid grid-cols-2 gap-3 mt-4 pt-3 border-t border-slate-700/80 text-xs">
             <div className="p-2.5 rounded-xl bg-slate-900/60 border border-slate-700/50">
               <span className="text-[10px] text-slate-400 block">Kondisi Fisik:</span>
