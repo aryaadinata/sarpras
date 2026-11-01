@@ -183,8 +183,7 @@ export default function BarangInventarisPage() {
     try {
       setLoading(true);
       const params = new URLSearchParams();
-      if (activeTab !== "all") params.append("placement_type", activeTab);
-      if (selectedCategory !== "all") params.append("category_id", selectedCategory);
+            if (selectedCategory !== "all") params.append("category_id", selectedCategory);
       if (selectedCondition !== "all") params.append("condition", selectedCondition);
       if (selectedRoom !== "all") params.append("room_id", selectedRoom);
       if (search) params.append("q", search);
@@ -240,7 +239,7 @@ export default function BarangInventarisPage() {
       fetchItems();
     }, 300);
     return () => clearTimeout(timer);
-  }, [activeTab, selectedCategory, selectedCondition, selectedRoom, search]);
+  }, [selectedCategory, selectedCondition, selectedRoom, search]);
 
   // Handle URL Query Params (misal dialihkan dari halaman Ruangan: /barang?roomId=1&openAdd=true)
   useEffect(() => {
@@ -593,13 +592,7 @@ export default function BarangInventarisPage() {
               </label>
               <select
                 value={selectedRoom}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setSelectedRoom(val);
-                  if (val !== "all") {
-                    setActiveTab("room");
-                  }
-                }}
+                onChange={(e) => setSelectedRoom(e.target.value)}
                 className="px-3.5 py-2 rounded-xl border-2 border-teal-500/50 bg-teal-50/50 text-xs font-bold text-slate-900 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none shadow-2xs cursor-pointer min-w-[200px]"
               >
                 <option value="all">Semua Ruangan</option>
