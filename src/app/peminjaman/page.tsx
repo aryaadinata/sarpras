@@ -309,16 +309,17 @@ export default function PeminjamanPage() {
 
         {/* MODAL CATAT PINJAM */}
         {isModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-            <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
+            <div className="bg-white rounded-2xl sm:rounded-3xl max-w-md w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden my-auto">
+              <div className="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0 bg-slate-50/80">
                 <h3 className="text-sm font-bold text-slate-900">Catat Peminjaman Aset Baru</h3>
-                <button type="button" onClick={() => setIsModalOpen(false)} className="p-1.5 text-slate-400 hover:text-slate-700">
+                <button type="button" onClick={() => setIsModalOpen(false)} className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center transition cursor-pointer">
                   <FontAwesomeIcon icon={faXmark} />
                 </button>
               </div>
 
-              <form onSubmit={handleSaveLoan} className="mt-4 space-y-3.5 text-xs">
+              <form onSubmit={handleSaveLoan} className="flex-1 flex flex-col min-h-0">
+                <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-3.5 text-xs">
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">Pilih Barang / Aset Bergerak *</label>
                   <select
@@ -406,11 +407,12 @@ export default function PeminjamanPage() {
                   />
                 </div>
 
-                <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
-                  <button type="button" onClick={() => setIsModalOpen(false)} className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold hover:bg-slate-50">
+                </div>
+                <div className="p-4 border-t border-slate-100 bg-slate-50/80 flex items-center justify-end gap-2.5 shrink-0">
+                  <button type="button" onClick={() => setIsModalOpen(false)} className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-600 font-semibold hover:bg-slate-100 transition cursor-pointer">
                     Batal
                   </button>
-                  <button type="submit" className="px-5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold transition">
+                  <button type="submit" className="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold transition shadow-xs cursor-pointer active:scale-95">
                     Simpan Peminjaman
                   </button>
                 </div>
@@ -421,21 +423,21 @@ export default function PeminjamanPage() {
 
         {/* MODAL KONFIRMASI PENGEMBALIAN */}
         {isReturnModalOpen && returningLoan && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-            <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
+            <div className="bg-white rounded-2xl sm:rounded-3xl max-w-md w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden my-auto">
+              <div className="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0 bg-slate-50/80">
                 <h3 className="text-sm font-bold text-slate-900">Konfirmasi Pengembalian Aset</h3>
-                <button type="button" onClick={() => setIsReturnModalOpen(false)} className="p-1.5 text-slate-400 hover:text-slate-700">
+                <button type="button" onClick={() => setIsReturnModalOpen(false)} className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center transition cursor-pointer">
                   <FontAwesomeIcon icon={faXmark} />
                 </button>
               </div>
 
-              <div className="my-3 p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs">
-                <p className="font-bold text-slate-900">{returningLoan.item_name}</p>
-                <p className="text-slate-500">Peminjam: <strong className="text-slate-800">{returningLoan.borrower_name}</strong></p>
-              </div>
-
-              <form onSubmit={handleSaveReturn} className="space-y-3.5 text-xs">
+              <form onSubmit={handleSaveReturn} className="flex-1 flex flex-col min-h-0">
+                <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-3.5 text-xs">
+                  <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs">
+                    <p className="font-bold text-slate-900">{returningLoan.item_name}</p>
+                    <p className="text-slate-500">Peminjam: <strong className="text-slate-800">{returningLoan.borrower_name}</strong></p>
+                  </div>
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">Kondisi Barang Saat Dikembalikan *</label>
                   <select
@@ -460,11 +462,12 @@ export default function PeminjamanPage() {
                   />
                 </div>
 
-                <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
-                  <button type="button" onClick={() => setIsReturnModalOpen(false)} className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold hover:bg-slate-50">
+                </div>
+                <div className="p-4 border-t border-slate-100 bg-slate-50/80 flex items-center justify-end gap-2.5 shrink-0">
+                  <button type="button" onClick={() => setIsReturnModalOpen(false)} className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-600 font-semibold hover:bg-slate-100 transition cursor-pointer">
                     Batal
                   </button>
-                  <button type="submit" className="px-5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold transition">
+                  <button type="submit" className="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold transition shadow-xs cursor-pointer active:scale-95">
                     Konfirmasi Pengembalian
                   </button>
                 </div>

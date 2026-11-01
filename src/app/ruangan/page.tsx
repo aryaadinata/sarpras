@@ -566,127 +566,143 @@ export default function RuanganPage() {
           </div>
         )}
 
-        {/* MODAL TAMBAH / EDIT RUANGAN */}
+        {/* MODAL TAMBAH / EDIT RUANGAN (RESPONSIF & TIDAK TERPOTONG) */}
         {isModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-            <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95">
-              <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-                <h3 className="text-sm font-bold text-slate-900">
-                  {editingRoom ? "Edit Ruangan" : "Tambah Ruangan Baru"}
-                </h3>
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
+            <div className="bg-white rounded-2xl sm:rounded-3xl max-w-lg w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden my-auto">
+              {/* Modal Header (Fixed / Shrink-0) */}
+              <div className="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0 bg-slate-50/80">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-teal-50 text-teal-700 border border-teal-100 flex items-center justify-center text-base shadow-2xs">
+                    <FontAwesomeIcon icon={faDoorOpen} />
+                  </div>
+                  <div>
+                    <h3 className="text-sm sm:text-base font-bold text-slate-900">
+                      {editingRoom ? "Edit Ruangan" : "Tambah Ruangan Baru"}
+                    </h3>
+                    <p className="text-[11px] text-slate-500">
+                      {editingRoom ? `Perbarui data untuk kode ${editingRoom.room_code}` : "Lengkapi master data ruangan sekolah"}
+                    </p>
+                  </div>
+                </div>
+
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700"
+                  className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center transition cursor-pointer"
                 >
                   <FontAwesomeIcon icon={faXmark} />
                 </button>
               </div>
 
-              <form onSubmit={handleSaveRoom} className="mt-4 space-y-3.5 text-xs">
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Kode Ruangan *</label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.room_code}
-                    onChange={(e) => setFormData({ ...formData, room_code: e.target.value.toUpperCase() })}
-                    placeholder="Contoh: R-LAB-KOMP-1, R-KELAS-XA"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 font-mono text-xs focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Nama Ruangan *</label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.room_name}
-                    onChange={(e) => setFormData({ ...formData, room_name: e.target.value })}
-                    placeholder="Contoh: Laboratorium Komputer 1, Ruang Kelas X-A"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none"
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
+              {/* Modal Form with Scrollable Body & Fixed Footer */}
+              <form onSubmit={handleSaveRoom} className="flex-1 flex flex-col min-h-0">
+                <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-3.5 text-xs">
                   <div>
-                    <label className="block font-bold text-slate-700 mb-1">Gedung</label>
+                    <label className="block font-bold text-slate-700 mb-1">Kode Ruangan *</label>
                     <input
                       type="text"
-                      value={formData.building}
-                      onChange={(e) => setFormData({ ...formData, building: e.target.value })}
-                      placeholder="Gedung Utama / Lab"
+                      required
+                      value={formData.room_code}
+                      onChange={(e) => setFormData({ ...formData, room_code: e.target.value.toUpperCase() })}
+                      placeholder="Contoh: R-LAB-KOMP-1, R-KELAS-XA"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 font-mono text-xs focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">Nama Ruangan *</label>
+                    <input
+                      type="text"
+                      required
+                      value={formData.room_name}
+                      onChange={(e) => setFormData({ ...formData, room_name: e.target.value })}
+                      placeholder="Contoh: Laboratorium Komputer 1, Ruang Kelas X-A"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block font-bold text-slate-700 mb-1">Gedung</label>
+                      <input
+                        type="text"
+                        value={formData.building}
+                        onChange={(e) => setFormData({ ...formData, building: e.target.value })}
+                        placeholder="Gedung Utama / Lab"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-bold text-slate-700 mb-1">Lantai</label>
+                      <input
+                        type="text"
+                        value={formData.floor}
+                        onChange={(e) => setFormData({ ...formData, floor: e.target.value })}
+                        placeholder="Lantai 1 / 2"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">Penanggung Jawab Ruang (PIC)</label>
+                    <input
+                      type="text"
+                      value={formData.pic_name}
+                      onChange={(e) => setFormData({ ...formData, pic_name: e.target.value })}
+                      placeholder="Nama Guru / Kepala Lab / Wali Kelas"
                       className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs outline-none"
                     />
                   </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block font-bold text-slate-700 mb-1">NIP Penanggung Jawab</label>
+                      <input
+                        type="text"
+                        value={formData.pic_nip}
+                        onChange={(e) => setFormData({ ...formData, pic_nip: e.target.value })}
+                        placeholder="NIP jika ASN / Pegawai"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-bold text-slate-700 mb-1">No. Kontak / WA</label>
+                      <input
+                        type="text"
+                        value={formData.pic_phone}
+                        onChange={(e) => setFormData({ ...formData, pic_phone: e.target.value })}
+                        placeholder="08123xxxx"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs outline-none"
+                      />
+                    </div>
+                  </div>
+
                   <div>
-                    <label className="block font-bold text-slate-700 mb-1">Lantai</label>
-                    <input
-                      type="text"
-                      value={formData.floor}
-                      onChange={(e) => setFormData({ ...formData, floor: e.target.value })}
-                      placeholder="Lantai 1 / 2"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs outline-none"
+                    <label className="block font-bold text-slate-700 mb-1">Keterangan / Fungsi Ruangan</label>
+                    <textarea
+                      rows={2}
+                      value={formData.description}
+                      onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                      placeholder="Fungsi atau peruntukan ruangan..."
+                      className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs outline-none resize-none"
                     />
                   </div>
                 </div>
 
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Penanggung Jawab Ruang (PIC)</label>
-                  <input
-                    type="text"
-                    value={formData.pic_name}
-                    onChange={(e) => setFormData({ ...formData, pic_name: e.target.value })}
-                    placeholder="Nama Guru / Kepala Lab / Wali Kelas"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs outline-none"
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">NIP Penanggung Jawab</label>
-                    <input
-                      type="text"
-                      value={formData.pic_nip}
-                      onChange={(e) => setFormData({ ...formData, pic_nip: e.target.value })}
-                      placeholder="NIP jika ASN / Pegawai"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">No. Kontak / WA</label>
-                    <input
-                      type="text"
-                      value={formData.pic_phone}
-                      onChange={(e) => setFormData({ ...formData, pic_phone: e.target.value })}
-                      placeholder="08123xxxx"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs outline-none"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Keterangan / Fungsi Ruangan</label>
-                  <textarea
-                    rows={2}
-                    value={formData.description}
-                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                    placeholder="Fungsi atau peruntukan ruangan..."
-                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs outline-none resize-none"
-                  />
-                </div>
-
-                <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+                {/* Modal Footer Buttons (Fixed at bottom / Shrink-0) */}
+                <div className="p-4 border-t border-slate-100 bg-slate-50/80 flex items-center justify-end gap-2.5 shrink-0">
                   <button
                     type="button"
                     onClick={() => setIsModalOpen(false)}
-                    className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-semibold hover:bg-slate-50 transition cursor-pointer"
+                    className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-600 font-semibold hover:bg-slate-100 transition cursor-pointer"
                   >
                     Batal
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold transition shadow-xs cursor-pointer"
+                    className="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold transition shadow-xs cursor-pointer active:scale-95"
                   >
                     Simpan Ruangan
                   </button>

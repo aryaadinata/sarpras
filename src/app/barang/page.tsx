@@ -570,247 +570,275 @@ export default function BarangInventarisPage() {
           </div>
         </div>
 
-        {/* MODAL TAMBAH / EDIT BARANG */}
+        {/* MODAL TAMBAH / EDIT BARANG (RESPONSIF & TIDAK TERPOTONG) */}
         {isModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
-            <div className="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 my-8">
-              <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-                <h3 className="text-sm font-bold text-slate-900">
-                  {editingItem ? "Edit Data Barang / Aset" : "Pencatatan Barang Inventaris Baru"}
-                </h3>
-                <button type="button" onClick={() => setIsModalOpen(false)} className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
+            <div className="bg-white rounded-2xl sm:rounded-3xl max-w-2xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden my-auto">
+              {/* Modal Header (Fixed / Shrink-0) */}
+              <div className="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0 bg-slate-50/80">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-teal-50 text-teal-700 border border-teal-100 flex items-center justify-center text-base shadow-2xs">
+                    <FontAwesomeIcon icon={faBoxesStacked} />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-slate-900 text-sm sm:text-base">
+                      {editingItem ? "Edit Data Barang / Aset" : "Pencatatan Barang Inventaris Baru"}
+                    </h3>
+                    <p className="text-[11px] text-slate-500">
+                      {editingItem ? `Perbarui data untuk kode ${editingItem.item_code}` : "Lengkapi formulir pencatatan sarpras sekolah"}
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setIsModalOpen(false)}
+                  className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center transition cursor-pointer"
+                >
                   <FontAwesomeIcon icon={faXmark} />
                 </button>
               </div>
 
-              <form onSubmit={handleSaveItem} className="mt-4 space-y-4 text-xs">
-                {/* Baris 1: Kode Barang (Opsional/Otomatis) & Nama Barang */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">Kode Barang (Opsional)</label>
-                    <input
-                      type="text"
-                      value={formData.item_code}
-                      onChange={(e) => setFormData({ ...formData, item_code: e.target.value.toUpperCase() })}
-                      placeholder="Dikosongkan = Otomatis"
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono text-xs outline-none"
-                    />
-                  </div>
-                  <div className="sm:col-span-2">
-                    <label className="block font-bold text-slate-700 mb-1">Nama Barang / Aset *</label>
-                    <input
-                      type="text"
-                      required
-                      value={formData.name}
-                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                      placeholder="Contoh: Laptop Asus VivoBook, Proyektor Epson, Meja Guru"
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none"
-                    />
-                  </div>
-                </div>
-
-                {/* Baris 2: Kategori & Tipe Penempatan */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">Kategori Barang *</label>
-                    <select
-                      value={formData.category_id}
-                      onChange={(e) => setFormData({ ...formData, category_id: e.target.value })}
-                      required
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white outline-none"
-                    >
-                      <option value="">Pilih Kategori</option>
-                      {categories.map((c) => (
-                        <option key={c.id} value={c.id}>{c.category_name}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">Tipe Penempatan Aset *</label>
-                    <select
-                      value={formData.placement_type}
-                      onChange={(e) => setFormData({ ...formData, placement_type: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white font-semibold text-teal-800 outline-none"
-                    >
-                      <option value="room">Ruangan Fisik (Masuk ke KIR Ruang)</option>
-                      <option value="mobile">Aset Bergerak / Dibawa Petugas</option>
-                      <option value="outdoor">Fasilitas Luar Ruangan (Outdoor)</option>
-                      <option value="warehouse">Stok Gudang / Belum Terdistribusi</option>
-                    </select>
-                  </div>
-                </div>
-
-                {/* Sub-form Kondisional berdasarkan Tipe Penempatan */}
-                {formData.placement_type === "room" && (
-                  <div className="p-3 bg-teal-50/70 border border-teal-200 rounded-xl">
-                    <label className="block font-bold text-teal-900 mb-1">Pilih Ruangan Penempatan *</label>
-                    <select
-                      value={formData.room_id}
-                      onChange={(e) => setFormData({ ...formData, room_id: e.target.value })}
-                      required
-                      className="w-full px-3 py-2 rounded-xl border border-teal-300 text-xs bg-white outline-none font-bold"
-                    >
-                      <option value="">Pilih Ruangan</option>
-                      {rooms.map((r) => (
-                        <option key={r.id} value={r.id}>{r.room_name} ({r.room_code})</option>
-                      ))}
-                    </select>
-                  </div>
-                )}
-
-                {formData.placement_type === "mobile" && (
-                  <div className="grid grid-cols-2 gap-3 p-3 bg-indigo-50/70 border border-indigo-200 rounded-xl">
+              {/* Modal Form with Scrollable Body & Fixed Footer */}
+              <form onSubmit={handleSaveItem} className="flex-1 flex flex-col min-h-0">
+                {/* Scrollable Body Container */}
+                <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4 text-xs">
+                  {/* Baris 1: Kode Barang (Opsional/Otomatis) & Nama Barang */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
-                      <label className="block font-bold text-indigo-900 mb-1">Nama Pemegang Aset (Custodian)</label>
+                      <label className="block font-bold text-slate-700 mb-1">Kode Barang (Opsional)</label>
                       <input
                         type="text"
-                        value={formData.holder_name}
-                        onChange={(e) => setFormData({ ...formData, holder_name: e.target.value })}
-                        placeholder="Contoh: Pak Budi (Tim Humas / Guru TIK)"
-                        className="w-full px-3 py-2 rounded-xl border border-indigo-300 text-xs bg-white outline-none"
+                        value={formData.item_code}
+                        onChange={(e) => setFormData({ ...formData, item_code: e.target.value.toUpperCase() })}
+                        placeholder="Dikosongkan = Otomatis"
+                        className="w-full px-3 py-2.5 rounded-xl border border-slate-200 font-mono text-xs focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none transition"
                       />
                     </div>
-                    <div>
-                      <label className="block font-bold text-indigo-900 mb-1">Kontak Pemegang Aset</label>
+                    <div className="sm:col-span-2">
+                      <label className="block font-bold text-slate-700 mb-1">Nama Barang / Aset *</label>
                       <input
                         type="text"
-                        value={formData.holder_contact}
-                        onChange={(e) => setFormData({ ...formData, holder_contact: e.target.value })}
-                        placeholder="08123xxxx"
-                        className="w-full px-3 py-2 rounded-xl border border-indigo-300 text-xs bg-white outline-none"
+                        required
+                        value={formData.name}
+                        onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                        placeholder="Contoh: Laptop Asus VivoBook, Proyektor Epson, Meja Guru"
+                        className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none transition"
                       />
                     </div>
                   </div>
-                )}
 
-                {formData.placement_type === "outdoor" && (
-                  <div className="p-3 bg-amber-50/70 border border-amber-200 rounded-xl">
-                    <label className="block font-bold text-amber-900 mb-1">Lokasi Luar Ruangan *</label>
-                    <input
-                      type="text"
-                      value={formData.outdoor_location}
-                      onChange={(e) => setFormData({ ...formData, outdoor_location: e.target.value })}
-                      placeholder="Contoh: Lapangan Upacara Utama, Pos Satpam Gerbang Depan, Parkir Guru"
-                      className="w-full px-3 py-2 rounded-xl border border-amber-300 text-xs bg-white outline-none font-bold"
-                    />
+                  {/* Baris 2: Kategori & Tipe Penempatan */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block font-bold text-slate-700 mb-1">Kategori Barang *</label>
+                      <select
+                        value={formData.category_id}
+                        onChange={(e) => setFormData({ ...formData, category_id: e.target.value })}
+                        required
+                        className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs bg-white focus:border-teal-500 outline-none transition"
+                      >
+                        <option value="">Pilih Kategori</option>
+                        {categories.map((c) => (
+                          <option key={c.id} value={c.id}>{c.category_name}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block font-bold text-slate-700 mb-1">Tipe Penempatan Aset *</label>
+                      <select
+                        value={formData.placement_type}
+                        onChange={(e) => setFormData({ ...formData, placement_type: e.target.value })}
+                        className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs bg-white font-semibold text-teal-800 focus:border-teal-500 outline-none transition"
+                      >
+                        <option value="room">Ruangan Fisik (Masuk ke KIR Ruang)</option>
+                        <option value="mobile">Aset Bergerak / Dibawa Petugas</option>
+                        <option value="outdoor">Fasilitas Luar Ruangan (Outdoor)</option>
+                        <option value="warehouse">Stok Gudang / Belum Terdistribusi</option>
+                      </select>
+                    </div>
                   </div>
-                )}
 
-                {/* Merk, Tipe & Nomor Seri */}
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">Merk / Model / Spesifikasi</label>
-                    <input
-                      type="text"
-                      value={formData.brand_type}
-                      onChange={(e) => setFormData({ ...formData, brand_type: e.target.value })}
-                      placeholder="Contoh: Epson EB-X400, Olympic, Honda Vario"
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none"
-                    />
+                  {/* Sub-form Kondisional berdasarkan Tipe Penempatan */}
+                  {formData.placement_type === "room" && (
+                    <div className="p-3.5 bg-teal-50/70 border border-teal-200 rounded-xl">
+                      <label className="block font-bold text-teal-900 mb-1">Pilih Ruangan Penempatan *</label>
+                      <select
+                        value={formData.room_id}
+                        onChange={(e) => setFormData({ ...formData, room_id: e.target.value })}
+                        required
+                        className="w-full px-3 py-2.5 rounded-xl border border-teal-300 text-xs bg-white outline-none font-bold"
+                      >
+                        <option value="">Pilih Ruangan</option>
+                        {rooms.map((r) => (
+                          <option key={r.id} value={r.id}>{r.room_name} ({r.room_code})</option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+
+                  {formData.placement_type === "mobile" && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 bg-indigo-50/70 border border-indigo-200 rounded-xl">
+                      <div>
+                        <label className="block font-bold text-indigo-900 mb-1">Nama Pemegang Aset (Custodian)</label>
+                        <input
+                          type="text"
+                          value={formData.holder_name}
+                          onChange={(e) => setFormData({ ...formData, holder_name: e.target.value })}
+                          placeholder="Contoh: Pak Budi (Tim Humas / Guru TIK)"
+                          className="w-full px-3 py-2.5 rounded-xl border border-indigo-300 text-xs bg-white outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-bold text-indigo-900 mb-1">Kontak Pemegang Aset</label>
+                        <input
+                          type="text"
+                          value={formData.holder_contact}
+                          onChange={(e) => setFormData({ ...formData, holder_contact: e.target.value })}
+                          placeholder="08123xxxx"
+                          className="w-full px-3 py-2.5 rounded-xl border border-indigo-300 text-xs bg-white outline-none"
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {formData.placement_type === "outdoor" && (
+                    <div className="p-3.5 bg-amber-50/70 border border-amber-200 rounded-xl">
+                      <label className="block font-bold text-amber-900 mb-1">Lokasi Luar Ruangan *</label>
+                      <input
+                        type="text"
+                        value={formData.outdoor_location}
+                        onChange={(e) => setFormData({ ...formData, outdoor_location: e.target.value })}
+                        placeholder="Contoh: Lapangan Upacara Utama, Pos Satpam Gerbang Depan, Parkir Guru"
+                        className="w-full px-3 py-2.5 rounded-xl border border-amber-300 text-xs bg-white outline-none font-bold"
+                      />
+                    </div>
+                  )}
+
+                  {/* Merk, Tipe & Nomor Seri */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block font-bold text-slate-700 mb-1">Merk / Model / Spesifikasi</label>
+                      <input
+                        type="text"
+                        value={formData.brand_type}
+                        onChange={(e) => setFormData({ ...formData, brand_type: e.target.value })}
+                        placeholder="Contoh: Epson EB-X400, Olympic, Honda Vario"
+                        className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-bold text-slate-700 mb-1">Nomor Seri Fisik (Serial No)</label>
+                      <input
+                        type="text"
+                        value={formData.serial_number}
+                        onChange={(e) => setFormData({ ...formData, serial_number: e.target.value })}
+                        placeholder="S/N pada stiker barang pabrik"
+                        className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs outline-none"
+                      />
+                    </div>
                   </div>
+
+                  {/* Jumlah, Satuan & Kondisi */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label className="block font-bold text-slate-700 mb-1">Jumlah Fisik</label>
+                      <input
+                        type="number"
+                        min={1}
+                        value={formData.quantity}
+                        onChange={(e) => setFormData({ ...formData, quantity: parseInt(e.target.value) || 1 })}
+                        className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-bold text-slate-700 mb-1">Satuan</label>
+                      <input
+                        type="text"
+                        value={formData.unit}
+                        onChange={(e) => setFormData({ ...formData, unit: e.target.value })}
+                        placeholder="Unit / Buah / Set / Pcs"
+                        className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-bold text-slate-700 mb-1">Kondisi Fisik</label>
+                      <select
+                        value={formData.condition}
+                        onChange={(e) => setFormData({ ...formData, condition: e.target.value })}
+                        className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs bg-white font-bold outline-none"
+                      >
+                        <option value="Baik">Baik (Layak Pakai)</option>
+                        <option value="Rusak Ringan">Rusak Ringan</option>
+                        <option value="Rusak Berat">Rusak Berat</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  {/* Sumber Dana, Tahun & Harga */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label className="block font-bold text-slate-700 mb-1">Sumber Perolehan</label>
+                      <select
+                        value={formData.source_fund}
+                        onChange={(e) => setFormData({ ...formData, source_fund: e.target.value })}
+                        className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs bg-white outline-none"
+                      >
+                        <option value="Dana BOS Reguler">Dana BOS Reguler</option>
+                        <option value="Dana BOS Kinerja">Dana BOS Kinerja</option>
+                        <option value="Komite / Sumbangan">Komite / Sumbangan</option>
+                        <option value="Bantuan Pemerintah / DAK">Bantuan Pemerintah / DAK</option>
+                        <option value="Hibah / CSR">Hibah / CSR</option>
+                        <option value="APBD / Yayasan">APBD / Yayasan</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block font-bold text-slate-700 mb-1">Tahun Pengadaan</label>
+                      <input
+                        type="number"
+                        value={formData.acquisition_year}
+                        onChange={(e) => setFormData({ ...formData, acquisition_year: parseInt(e.target.value) || 2026 })}
+                        className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-bold text-slate-700 mb-1">Harga Per Unit (Rp)</label>
+                      <input
+                        type="number"
+                        value={formData.price_per_unit}
+                        onChange={(e) => setFormData({ ...formData, price_per_unit: parseFloat(e.target.value) || 0 })}
+                        className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Catatan */}
                   <div>
-                    <label className="block font-bold text-slate-700 mb-1">Nomor Seri Fisik (Serial No)</label>
-                    <input
-                      type="text"
-                      value={formData.serial_number}
-                      onChange={(e) => setFormData({ ...formData, serial_number: e.target.value })}
-                      placeholder="S/N pada stiker barang pabrik"
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none"
+                    <label className="block font-bold text-slate-700 mb-1">Catatan Tambahan</label>
+                    <textarea
+                      rows={2}
+                      value={formData.notes}
+                      onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                      placeholder="Keterangan spesifikasi tambahan atau nomor invoice..."
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none resize-none"
                     />
                   </div>
                 </div>
 
-                {/* Jumlah, Satuan & Kondisi */}
-                <div className="grid grid-cols-3 gap-3">
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">Jumlah Fisik</label>
-                    <input
-                      type="number"
-                      min={1}
-                      value={formData.quantity}
-                      onChange={(e) => setFormData({ ...formData, quantity: parseInt(e.target.value) || 1 })}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">Satuan</label>
-                    <input
-                      type="text"
-                      value={formData.unit}
-                      onChange={(e) => setFormData({ ...formData, unit: e.target.value })}
-                      placeholder="Unit / Buah / Set / Pcs"
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">Kondisi Fisik</label>
-                    <select
-                      value={formData.condition}
-                      onChange={(e) => setFormData({ ...formData, condition: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white font-bold outline-none"
-                    >
-                      <option value="Baik">Baik (Layak Pakai)</option>
-                      <option value="Rusak Ringan">Rusak Ringan</option>
-                      <option value="Rusak Berat">Rusak Berat</option>
-                    </select>
-                  </div>
-                </div>
-
-                {/* Sumber Dana, Tahun & Harga */}
-                <div className="grid grid-cols-3 gap-3">
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">Sumber Perolehan</label>
-                    <select
-                      value={formData.source_fund}
-                      onChange={(e) => setFormData({ ...formData, source_fund: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white outline-none"
-                    >
-                      <option value="Dana BOS Reguler">Dana BOS Reguler</option>
-                      <option value="Dana BOS Kinerja">Dana BOS Kinerja</option>
-                      <option value="Komite / Sumbangan">Komite / Sumbangan</option>
-                      <option value="Bantuan Pemerintah / DAK">Bantuan Pemerintah / DAK</option>
-                      <option value="Hibah / CSR">Hibah / CSR</option>
-                      <option value="APBD / Yayasan">APBD / Yayasan</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">Tahun Pengadaan</label>
-                    <input
-                      type="number"
-                      value={formData.acquisition_year}
-                      onChange={(e) => setFormData({ ...formData, acquisition_year: parseInt(e.target.value) || 2026 })}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">Harga Per Unit (Rp)</label>
-                    <input
-                      type="number"
-                      value={formData.price_per_unit}
-                      onChange={(e) => setFormData({ ...formData, price_per_unit: parseFloat(e.target.value) || 0 })}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none"
-                    />
-                  </div>
-                </div>
-
-                {/* Catatan */}
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Catatan Tambahan</label>
-                  <textarea
-                    rows={2}
-                    value={formData.notes}
-                    onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                    placeholder="Keterangan spesifikasi tambahan atau nomor invoice..."
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none resize-none"
-                  />
-                </div>
-
-                <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
-                  <button type="button" onClick={() => setIsModalOpen(false)} className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-semibold hover:bg-slate-50 transition">
+                {/* Modal Footer Buttons (Fixed at bottom / Shrink-0) */}
+                <div className="p-4 border-t border-slate-100 bg-slate-50/80 flex items-center justify-end gap-3 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setIsModalOpen(false)}
+                    className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold hover:bg-slate-100 transition cursor-pointer"
+                  >
                     Batal
                   </button>
-                  <button type="submit" className="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold transition shadow-xs">
-                    Simpan Aset
+                  <button
+                    type="submit"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold transition shadow-xs cursor-pointer active:scale-95"
+                  >
+                    <span>Simpan Aset</span>
                   </button>
                 </div>
               </form>
@@ -820,96 +848,98 @@ export default function BarangInventarisPage() {
 
         {/* MODAL MUTASI LOKASI */}
         {isMoveModalOpen && movingItem && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-            <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
+            <div className="bg-white rounded-2xl sm:rounded-3xl max-w-md w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden my-auto">
+              <div className="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0 bg-slate-50/80">
                 <h3 className="text-sm font-bold text-slate-900">
                   Mutasi Penempatan Aset
                 </h3>
-                <button type="button" onClick={() => setIsMoveModalOpen(false)} className="p-1.5 text-slate-400 hover:text-slate-700">
+                <button type="button" onClick={() => setIsMoveModalOpen(false)} className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center transition cursor-pointer">
                   <FontAwesomeIcon icon={faXmark} />
                 </button>
               </div>
 
-              <div className="my-3 p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs">
-                <p className="font-bold text-slate-900">{movingItem.name}</p>
-                <p className="font-mono text-teal-700 text-[11px]">{movingItem.item_code}</p>
-              </div>
+              <form onSubmit={handleSaveMove} className="flex-1 flex flex-col min-h-0">
+                <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-3.5 text-xs">
+                  <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs">
+                    <p className="font-bold text-slate-900">{movingItem.name}</p>
+                    <p className="font-mono text-teal-700 text-[11px]">{movingItem.item_code}</p>
+                  </div>
 
-              <form onSubmit={handleSaveMove} className="space-y-3.5 text-xs">
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Pindahkan Ke Tipe Penempatan</label>
-                  <select
-                    value={moveData.to_placement_type}
-                    onChange={(e) => setMoveData({ ...moveData, to_placement_type: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white font-bold text-teal-700 outline-none"
-                  >
-                    <option value="room">Ruangan Fisik Tertentu</option>
-                    <option value="mobile">Aset Bergerak (Pegawai / Tim)</option>
-                    <option value="outdoor">Luar Ruangan (Outdoor)</option>
-                    <option value="warehouse">Gudang Penyimpanan</option>
-                  </select>
-                </div>
-
-                {moveData.to_placement_type === "room" && (
                   <div>
-                    <label className="block font-bold text-slate-700 mb-1">Pilih Ruangan Tujuan *</label>
+                    <label className="block font-bold text-slate-700 mb-1">Pindahkan Ke Tipe Penempatan</label>
                     <select
-                      value={moveData.to_room_id}
-                      onChange={(e) => setMoveData({ ...moveData, to_room_id: e.target.value })}
-                      required
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white outline-none"
+                      value={moveData.to_placement_type}
+                      onChange={(e) => setMoveData({ ...moveData, to_placement_type: e.target.value })}
+                      className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs bg-white font-bold text-teal-700 outline-none"
                     >
-                      <option value="">Pilih Ruangan</option>
-                      {rooms.map((r) => (
-                        <option key={r.id} value={r.id}>{r.room_name} ({r.room_code})</option>
-                      ))}
+                      <option value="room">Ruangan Fisik Tertentu</option>
+                      <option value="mobile">Aset Bergerak (Pegawai / Tim)</option>
+                      <option value="outdoor">Luar Ruangan (Outdoor)</option>
+                      <option value="warehouse">Gudang Penyimpanan</option>
                     </select>
                   </div>
-                )}
 
-                {moveData.to_placement_type === "mobile" && (
+                  {moveData.to_placement_type === "room" && (
+                    <div>
+                      <label className="block font-bold text-slate-700 mb-1">Pilih Ruangan Tujuan *</label>
+                      <select
+                        value={moveData.to_room_id}
+                        onChange={(e) => setMoveData({ ...moveData, to_room_id: e.target.value })}
+                        required
+                        className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs bg-white outline-none"
+                      >
+                        <option value="">Pilih Ruangan</option>
+                        {rooms.map((r) => (
+                          <option key={r.id} value={r.id}>{r.room_name} ({r.room_code})</option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+
+                  {moveData.to_placement_type === "mobile" && (
+                    <div>
+                      <label className="block font-bold text-slate-700 mb-1">Pemegang Aset Baru</label>
+                      <input
+                        type="text"
+                        value={moveData.to_holder}
+                        onChange={(e) => setMoveData({ ...moveData, to_holder: e.target.value })}
+                        placeholder="Nama Pegawai / Tim"
+                        className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs outline-none"
+                      />
+                    </div>
+                  )}
+
+                  {moveData.to_placement_type === "outdoor" && (
+                    <div>
+                      <label className="block font-bold text-slate-700 mb-1">Lokasi Luar Ruangan</label>
+                      <input
+                        type="text"
+                        value={moveData.to_outdoor_location}
+                        onChange={(e) => setMoveData({ ...moveData, to_outdoor_location: e.target.value })}
+                        placeholder="Misal: Lapangan Olahraga, Pos Satpam"
+                        className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs outline-none"
+                      />
+                    </div>
+                  )}
+
                   <div>
-                    <label className="block font-bold text-slate-700 mb-1">Pemegang Aset Baru</label>
-                    <input
-                      type="text"
-                      value={moveData.to_holder}
-                      onChange={(e) => setMoveData({ ...moveData, to_holder: e.target.value })}
-                      placeholder="Nama Pegawai / Tim"
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none"
+                    <label className="block font-bold text-slate-700 mb-1">Alasan Pemindahan / Mutasi</label>
+                    <textarea
+                      rows={2}
+                      value={moveData.reason}
+                      onChange={(e) => setMoveData({ ...moveData, reason: e.target.value })}
+                      placeholder="Contoh: Kebutuhan praktikum lab, perbaikan, relokasi ruang kelas..."
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none resize-none"
                     />
                   </div>
-                )}
-
-                {moveData.to_placement_type === "outdoor" && (
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">Lokasi Luar Ruangan</label>
-                    <input
-                      type="text"
-                      value={moveData.to_outdoor_location}
-                      onChange={(e) => setMoveData({ ...moveData, to_outdoor_location: e.target.value })}
-                      placeholder="Misal: Lapangan Olahraga, Pos Satpam"
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none"
-                    />
-                  </div>
-                )}
-
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Alasan Pemindahan / Mutasi</label>
-                  <textarea
-                    rows={2}
-                    value={moveData.reason}
-                    onChange={(e) => setMoveData({ ...moveData, reason: e.target.value })}
-                    placeholder="Contoh: Kebutuhan praktikum lab, perbaikan, relokasi ruang kelas..."
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none resize-none"
-                  />
                 </div>
 
-                <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
-                  <button type="button" onClick={() => setIsMoveModalOpen(false)} className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold hover:bg-slate-50">
+                <div className="p-4 border-t border-slate-100 bg-slate-50/80 flex items-center justify-end gap-2.5 shrink-0">
+                  <button type="button" onClick={() => setIsMoveModalOpen(false)} className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-600 font-semibold hover:bg-slate-100 transition cursor-pointer">
                     Batal
                   </button>
-                  <button type="submit" className="px-5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold transition">
+                  <button type="submit" className="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold transition shadow-xs cursor-pointer active:scale-95">
                     Konfirmasi Mutasi
                   </button>
                 </div>
