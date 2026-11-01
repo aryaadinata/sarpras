@@ -589,29 +589,26 @@ export default function BarangInventarisPage() {
         </div>
 
         {/* ======================================================== */}
-        {/* BAR PILIH RUANGAN & TAMBAH BARANG (TEPAT DI ATAS TABEL) */}
-        {/* ======================================================== */}
-        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
-          {/* SISI KIRI: Dropdown Pilih Ruangan + Tombol Tambah Barang Disampingnya */}
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="flex items-center gap-2">
-              <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5 whitespace-nowrap">
-                <FontAwesomeIcon icon={faDoorOpen} className="text-teal-600 text-sm" />
-                <span>Pilih Ruangan:</span>
-              </label>
-              <select
-                value={selectedRoom}
-                onChange={(e) => setSelectedRoom(e.target.value)}
-                className="px-3.5 py-2 rounded-xl border-2 border-teal-500/50 bg-teal-50/50 text-xs font-bold text-slate-900 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none shadow-2xs cursor-pointer min-w-[200px]"
-              >
-                <option value="">-- Pilih Ruang --</option>
-                {rooms.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.room_name} ({r.room_code})
-                  </option>
-                ))}
-              </select>
-            </div>
+        {/* BAR PILIH RUANGAN & TAMBAH BARANG (TEPAT DI ATAS TABEL - 1 BARIS) */}
+        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs px-4 py-3 flex items-center justify-between gap-3 overflow-x-auto flex-nowrap scrollbar-thin">
+          {/* SISI KIRI: Dropdown Pilih Ruangan + Tombol Tambah Barang & Cetak KIR (1 Baris Sejajar) */}
+          <div className="flex items-center gap-2 shrink-0 flex-nowrap">
+            <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5 whitespace-nowrap">
+              <FontAwesomeIcon icon={faDoorOpen} className="text-teal-600 text-sm" />
+              <span>Pilih Ruangan:</span>
+            </label>
+            <select
+              value={selectedRoom}
+              onChange={(e) => setSelectedRoom(e.target.value)}
+              className="px-3 py-1.5 rounded-xl border-2 border-teal-500/50 bg-teal-50/50 text-xs font-bold text-slate-900 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none shadow-2xs cursor-pointer max-w-[210px] truncate"
+            >
+              <option value="">-- Pilih Ruang --</option>
+              {rooms.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.room_name} ({r.room_code})
+                </option>
+              ))}
+            </select>
 
             {/* MUNCULKAN TOMBOL TAMBAH BARANG & CETAK KIR JIKA RUANGAN SUDAH DIPILIH */}
             {selectedRoom && activeFilterRoom && (
@@ -619,15 +616,15 @@ export default function BarangInventarisPage() {
                 <button
                   type="button"
                   onClick={() => handleOpenCreate(selectedRoom)}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs shadow-xs transition cursor-pointer active:scale-95 whitespace-nowrap animate-in fade-in"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs shadow-xs transition cursor-pointer active:scale-95 whitespace-nowrap shrink-0 animate-in fade-in"
                 >
                   <FontAwesomeIcon icon={faPlus} className="text-xs" />
-                  <span>+ Tambah Barang ke {activeFilterRoom.room_name}</span>
+                  <span>Tambah Barang</span>
                 </button>
 
                 <Link
                   href={`/ruangan/${activeFilterRoom.id}/kir`}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow-2xs transition active:scale-95 whitespace-nowrap animate-in fade-in"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow-2xs transition active:scale-95 whitespace-nowrap shrink-0 animate-in fade-in"
                   title="Buka Kartu Inventaris Ruang"
                 >
                   <FontAwesomeIcon icon={faPrint} />
@@ -637,26 +634,26 @@ export default function BarangInventarisPage() {
             )}
           </div>
 
-          {/* SISI KANAN: Pencarian Cepat & Filter Kategori */}
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative flex-1 sm:w-48">
+          {/* SISI KANAN: Pencarian Cepat & Filter Kategori (1 Baris Sejajar) */}
+          <div className="flex items-center gap-2 shrink-0 flex-nowrap">
+            <div className="relative w-36 sm:w-44">
               <FontAwesomeIcon
                 icon={faMagnifyingGlass}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"
+                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"
               />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Cari aset..."
-                className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none"
+                className="w-full pl-7 pr-2.5 py-1.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none"
               />
             </div>
 
             <select
               value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value)}
-              className="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs bg-white text-slate-700 outline-none"
+              className="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs bg-white text-slate-700 outline-none max-w-[150px] truncate"
             >
               <option value="all">Semua Kategori</option>
               {categories.map((c) => (
