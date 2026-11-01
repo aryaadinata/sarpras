@@ -660,7 +660,6 @@ export default function BarangInventarisPage() {
                   className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs shadow-xs transition cursor-pointer active:scale-95 whitespace-nowrap shrink-0 animate-in fade-in"
                 >
                   <FontAwesomeIcon icon={faPlus} className="text-xs" />
-                  <span>Tambah Barang</span>
                 </button>
 
                 <Link
@@ -669,7 +668,6 @@ export default function BarangInventarisPage() {
                   title="Buka Kartu Inventaris Ruang"
                 >
                   <FontAwesomeIcon icon={faPrint} />
-                  <span>Cetak KIR</span>
                 </Link>
               </>
             )}

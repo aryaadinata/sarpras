@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
@@ -22,11 +22,21 @@ import {
   faUsers,
   faPhone,
   faIdCard,
+  faSpinner,
 } from "@fortawesome/free-solid-svg-icons";
 import Swal from "sweetalert2";
 import QRCode from "qrcode";
 import DashboardShell from "@/components/DashboardShell";
 import { useSarpras } from "@/context/SarprasContext";
+
+interface Personnel {
+  id: string;
+  role: "Guru" | "Pegawai";
+  name: string;
+  raw_name: string;
+  nip: string;
+  phone: string;
+}
 
 interface Room {
   id: number;
@@ -69,6 +79,61 @@ export default function RuanganPage() {
   // QR Modal State
   const [selectedQrRoom, setSelectedQrRoom] = useState<Room | null>(null);
   const [qrDataUrl, setQrDataUrl] = useState<string>("");
+
+  // Personnel (Guru & Pegawai dari SIAK) Searchable Dropdown
+  const [personnelList, setPersonnelList] = useState<Personnel[]>([]);
+  const [personnelSearch, setPersonnelSearch] = useState("");
+  const [isPersonnelLoading, setIsPersonnelLoading] = useState(false);
+  const [isPersonnelOpen, setIsPersonnelOpen] = useState(false);
+  const personnelRef = useRef<HTMLDivElement>(null);
+
+  const searchPersonnel = async (query = "") => {
+    try {
+      setIsPersonnelLoading(true);
+      const res = await fetch(`/api/backend/api/sarpras/personnel?q=${encodeURIComponent(query)}`).catch(() =>
+        fetch(`http://127.0.0.1:5000/api/sarpras/personnel?q=${encodeURIComponent(query)}`)
+      );
+      if (res && res.ok) {
+        const json = await res.json();
+        if (json.success) {
+          setPersonnelList(json.personnel || []);
+        }
+      }
+    } catch (err) {
+      console.error("Gagal mengambil data guru/pegawai:", err);
+    } finally {
+      setIsPersonnelLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!isModalOpen) return;
+    const timer = setTimeout(() => {
+      searchPersonnel(personnelSearch);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [personnelSearch, isModalOpen]);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (personnelRef.current && !personnelRef.current.contains(e.target as Node)) {
+        setIsPersonnelOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const handleSelectPersonnel = (p: Personnel) => {
+    setFormData((prev) => ({
+      ...prev,
+      pic_name: p.name,
+      pic_nip: p.nip,
+      pic_phone: p.phone || prev.pic_phone,
+    }));
+    setPersonnelSearch(p.name);
+    setIsPersonnelOpen(false);
+  };
 
   const fetchRooms = async () => {
     try {
@@ -114,6 +179,7 @@ export default function RuanganPage() {
         pic_phone: room.pic_phone || "",
         description: room.description || "",
       });
+      setPersonnelSearch(room.pic_name || "");
     } else {
       setEditingRoom(null);
       setFormData({
@@ -127,8 +193,11 @@ export default function RuanganPage() {
         pic_phone: "",
         description: "",
       });
+      setPersonnelSearch("");
     }
+    setIsPersonnelOpen(false);
     setIsModalOpen(true);
+    searchPersonnel("");
   };
 
   const handleSaveRoom = async (e: React.FormEvent) => {
@@ -667,37 +736,111 @@ export default function RuanganPage() {
                     </div>
                   </div>
 
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">Penanggung Jawab Ruang (PIC)</label>
-                    <input
-                      type="text"
-                      value={formData.pic_name}
-                      onChange={(e) => setFormData({ ...formData, pic_name: e.target.value })}
-                      placeholder="Nama Guru / Kepala Lab / Wali Kelas"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs outline-none"
-                    />
-                  </div>
+                  {/* PENANGGUNG JAWAB RUANG (PIC) - DROPDOWN AUTOCOMPLETE DARI GURU & PEGAWAI SIAK */}
+                  <div className="p-3.5 rounded-2xl bg-teal-50/70 border border-teal-200/90 space-y-3">
+                    <div className="relative" ref={personnelRef}>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="block text-xs font-bold text-teal-950 flex items-center gap-1.5">
+                          <FontAwesomeIcon icon={faUserTie} className="text-teal-700" />
+                          <span>Penanggung Jawab Ruangan (PIC)</span>
+                        </label>
+                        <span className="text-[10px] text-teal-700 font-semibold bg-teal-100/80 px-2 py-0.5 rounded-md">
+                          Guru & Pegawai SIAK
+                        </span>
+                      </div>
 
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="block font-bold text-slate-700 mb-1">NIP Penanggung Jawab</label>
-                      <input
-                        type="text"
-                        value={formData.pic_nip}
-                        onChange={(e) => setFormData({ ...formData, pic_nip: e.target.value })}
-                        placeholder="NIP jika ASN / Pegawai"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs outline-none"
-                      />
+                      {/* Input Pencarian Nama atau NIP */}
+                      <div className="relative">
+                        <input
+                          type="text"
+                          value={personnelSearch}
+                          onFocus={() => {
+                            setIsPersonnelOpen(true);
+                            if (personnelList.length === 0) searchPersonnel(personnelSearch);
+                          }}
+                          onChange={(e) => {
+                            setPersonnelSearch(e.target.value);
+                            setFormData((prev) => ({ ...prev, pic_name: e.target.value }));
+                            setIsPersonnelOpen(true);
+                          }}
+                          placeholder="Ketik nama atau NIP guru/pegawai..."
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-teal-300 text-xs bg-white font-bold text-slate-800 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none transition shadow-2xs pr-9"
+                        />
+                        <div className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none">
+                          {isPersonnelLoading ? (
+                            <FontAwesomeIcon icon={faSpinner} className="animate-spin text-teal-600" />
+                          ) : (
+                            <FontAwesomeIcon icon={faMagnifyingGlass} />
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Dropdown Menu Hasil Pencarian Guru / Pegawai */}
+                      {isPersonnelOpen && (
+                        <div className="absolute left-0 right-0 top-full mt-1.5 z-50 bg-white rounded-2xl shadow-xl border border-teal-200 max-h-56 overflow-y-auto divide-y divide-slate-100 animate-in fade-in">
+                          {personnelList.length === 0 ? (
+                            <div className="p-4 text-center text-slate-400 text-xs">
+                              {isPersonnelLoading ? "Mencari guru & pegawai di SIAK..." : "Tidak ditemukan guru atau pegawai sesuai kata kunci"}
+                            </div>
+                          ) : (
+                            personnelList.map((p) => (
+                              <button
+                                key={p.id}
+                                type="button"
+                                onClick={() => handleSelectPersonnel(p)}
+                                className="w-full p-2.5 text-left hover:bg-teal-50/80 transition flex items-center justify-between gap-2 cursor-pointer group"
+                              >
+                                <div>
+                                  <div className="flex items-center gap-1.5">
+                                    <span
+                                      className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider ${
+                                        p.role === "Guru"
+                                          ? "bg-teal-100 text-teal-800"
+                                          : "bg-indigo-100 text-indigo-800"
+                                      }`}
+                                    >
+                                      {p.role}
+                                    </span>
+                                    <span className="font-bold text-slate-900 group-hover:text-teal-700 transition text-xs">
+                                      {p.name}
+                                    </span>
+                                  </div>
+                                  <p className="text-[10px] text-slate-500 font-mono mt-0.5">
+                                    {p.nip ? `NIP: ${p.nip}` : "Non-NIP"} {p.phone ? `• Telp: ${p.phone}` : ""}
+                                  </p>
+                                </div>
+                                <span className="text-[10px] font-bold text-teal-600 opacity-0 group-hover:opacity-100 transition whitespace-nowrap">
+                                  Pilih &rarr;
+                                </span>
+                              </button>
+                            ))
+                          )}
+                        </div>
+                      )}
                     </div>
-                    <div>
-                      <label className="block font-bold text-slate-700 mb-1">No. Kontak / WA</label>
-                      <input
-                        type="text"
-                        value={formData.pic_phone}
-                        onChange={(e) => setFormData({ ...formData, pic_phone: e.target.value })}
-                        placeholder="08123xxxx"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs outline-none"
-                      />
+
+                    {/* Pratinjau NIP & Nomor Kontak Otomatis Terisi */}
+                    <div className="grid grid-cols-2 gap-3 pt-1 border-t border-teal-200/60">
+                      <div>
+                        <label className="block text-[11px] font-bold text-slate-700 mb-1">NIP (Terisi Otomatis)</label>
+                        <input
+                          type="text"
+                          value={formData.pic_nip}
+                          onChange={(e) => setFormData({ ...formData, pic_nip: e.target.value })}
+                          placeholder="NIP akan terisi otomatis"
+                          className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-mono text-xs outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-bold text-slate-700 mb-1">No. Kontak / WA</label>
+                        <input
+                          type="text"
+                          value={formData.pic_phone}
+                          onChange={(e) => setFormData({ ...formData, pic_phone: e.target.value })}
+                          placeholder="Nomor WA aktif"
+                          className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs outline-none"
+                        />
+                      </div>
                     </div>
                   </div>
 
