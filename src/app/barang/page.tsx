@@ -127,8 +127,7 @@ export default function BarangInventarisPage() {
   // Modal Create / Edit
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<any | null>(null);
-  const [placementMode, setPlacementMode] = useState<"room" | "other">("room");
-  const [keepRoomAfterSave, setKeepRoomAfterSave] = useState(true);
+    const [keepRoomAfterSave, setKeepRoomAfterSave] = useState(true);
 
   // Photo Upload & Auto-compress States
   const [photoPreview, setPhotoPreview] = useState<string>("");
@@ -183,6 +182,7 @@ export default function BarangInventarisPage() {
     try {
       setLoading(true);
       const params = new URLSearchParams();
+      params.append("placement_type", "room");
             if (selectedCategory !== "all") params.append("category_id", selectedCategory);
       if (selectedCondition !== "all") params.append("condition", selectedCondition);
       if (selectedRoom !== "all") params.append("room_id", selectedRoom);
@@ -258,8 +258,7 @@ export default function BarangInventarisPage() {
 
   const handleOpenCreate = (targetRoomId?: string) => {
     setEditingItem(null);
-    setPlacementMode(targetRoomId ? "room" : "room");
-    setPhotoPreview("");
+        setPhotoPreview("");
     setPhotoCompressionInfo(null);
 
     // Jika ada targetRoomId atau selectedRoom spesifik, gunakan ruangan tersebut
@@ -290,8 +289,7 @@ export default function BarangInventarisPage() {
 
   const handleOpenEdit = (it: any) => {
     setEditingItem(it);
-    setPlacementMode(it.placement_type === "room" ? "room" : "other");
-    setPhotoPreview(it.photo || "");
+        setPhotoPreview(it.photo || "");
     setPhotoCompressionInfo(null);
 
     setFormData({
@@ -387,7 +385,7 @@ export default function BarangInventarisPage() {
   const handleSaveItem = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (placementMode === "room" && !formData.room_id) {
+    if (!formData.room_id) {
       Swal.fire({
         icon: "warning",
         title: "Ruangan Belum Dipilih",
@@ -404,9 +402,9 @@ export default function BarangInventarisPage() {
 
       const payload = {
         ...formData,
-        placement_type: placementMode === "room" ? "room" : formData.placement_type,
+        placement_type: "room",
         category_id: formData.category_id ? Number(formData.category_id) : null,
-        room_id: placementMode === "room" && formData.room_id ? Number(formData.room_id) : null,
+        room_id: formData.room_id ? Number(formData.room_id) : null,
         price_per_unit: Number(formData.price_per_unit),
         quantity: Number(formData.quantity),
         acquisition_year: Number(formData.acquisition_year),
@@ -423,7 +421,7 @@ export default function BarangInventarisPage() {
         fetchItems();
 
         // Jika mode tambah dan user mencentang 'Tetap di ruangan ini untuk input barang berikutnya'
-        if (!editingItem && placementMode === "room" && keepRoomAfterSave) {
+        if (!editingItem && keepRoomAfterSave) {
           Swal.fire({
             icon: "success",
             title: "Tersimpan!",
@@ -879,10 +877,10 @@ export default function BarangInventarisPage() {
                   </div>
                   <div>
                     <h3 className="font-bold text-slate-900 text-sm sm:text-base">
-                      {editingItem ? "Edit Data Barang / Aset" : "Pencatatan Inventaris Barang"}
+                      {editingItem ? "Edit Barang Ruangan" : "Tambah Inventaris Barang Ruangan"}
                     </h3>
                     <p className="text-[11px] text-slate-500">
-                      {editingItem ? `Perbarui data untuk kode ${editingItem.item_code}` : "Pilih ruangan terlebih dahulu, kemudian input barang"}
+                      {editingItem ? `Perbarui data untuk kode ${editingItem.item_code}` : "Catat barang yang ditempatkan di ruangan sekolah"}
                     </p>
                   </div>
                 </div>
@@ -902,46 +900,7 @@ export default function BarangInventarisPage() {
                 <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4 text-xs">
 
                   {/* Mode Penempatan: Inventaris Ruangan vs Non-Ruangan */}
-                  {!editingItem && (
-                    <div className="flex p-1 bg-slate-100 rounded-xl border border-slate-200">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setPlacementMode("room");
-                          setFormData((prev) => ({ ...prev, placement_type: "room" }));
-                        }}
-                        className={`flex-1 py-2 rounded-lg font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer ${
-                          placementMode === "room"
-                            ? "bg-white text-teal-700 shadow-2xs"
-                            : "text-slate-500 hover:text-slate-800"
-                        }`}
-                      >
-                        <FontAwesomeIcon icon={faDoorOpen} />
-                        <span>Inventaris di Ruangan Fisik</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setPlacementMode("other");
-                          setFormData((prev) => ({ ...prev, placement_type: "mobile", room_id: "" }));
-                        }}
-                        className={`flex-1 py-2 rounded-lg font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer ${
-                          placementMode === "other"
-                            ? "bg-white text-teal-700 shadow-2xs"
-                            : "text-slate-500 hover:text-slate-800"
-                        }`}
-                      >
-                        <FontAwesomeIcon icon={faBoxesStacked} />
-                        <span>Aset Bergerak / Lainnya</span>
-                      </button>
-                    </div>
-                  )}
-
-                  {/* ======================================================== */}
-                  {/* LANGKAH 1: PILIH RUANGAN TERLEBIH DAHULU (UNTUK MODE RUANGAN) */}
-                  {/* ======================================================== */}
-                  {placementMode === "room" && (
-                    <div className="p-4 rounded-2xl bg-teal-50/70 border border-teal-200/90 space-y-3">
+                  <div className="p-4 rounded-2xl bg-teal-50/70 border border-teal-200/90 space-y-3">
                       <div>
                         <label className="block text-xs font-bold text-teal-950 mb-1.5 flex items-center justify-between">
                           <span className="flex items-center gap-1.5">
@@ -989,82 +948,11 @@ export default function BarangInventarisPage() {
                         </p>
                       )}
                     </div>
-                  )}
-
-                  {/* Mode Non-Ruangan (Mobile / Outdoor / Gudang) */}
-                  {placementMode === "other" && (
-                    <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl space-y-3">
-                      <div>
-                        <label className="block font-bold text-slate-700 mb-1">Tipe Penempatan Aset Non-Ruangan</label>
-                        <select
-                          value={formData.placement_type}
-                          onChange={(e) => setFormData({ ...formData, placement_type: e.target.value })}
-                          className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white font-semibold text-slate-800 outline-none"
-                        >
-                          <option value="mobile">Aset Bergerak / Dibawa Petugas (Kamera, Mic, Laptop)</option>
-                          <option value="outdoor">Fasilitas Luar Ruangan (Tiang Bendera, Lapangan, Pos Satpam)</option>
-                          <option value="warehouse">Stok Gudang / Cadangan Belum Didistribusikan</option>
-                        </select>
-                      </div>
-
-                      {formData.placement_type === "mobile" && (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-                          <div>
-                            <label className="block font-semibold text-slate-700 mb-1">Nama Pemegang / Custodian</label>
-                            <input
-                              type="text"
-                              value={formData.holder_name}
-                              onChange={(e) => setFormData({ ...formData, holder_name: e.target.value })}
-                              placeholder="Misal: Tim Humas / Pak Budi"
-                              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white outline-none"
-                            />
-                          </div>
-                          <div>
-                            <label className="block font-semibold text-slate-700 mb-1">Kontak Pemegang</label>
-                            <input
-                              type="text"
-                              value={formData.holder_contact}
-                              onChange={(e) => setFormData({ ...formData, holder_contact: e.target.value })}
-                              placeholder="08123xxxx"
-                              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white outline-none"
-                            />
-                          </div>
-                        </div>
-                      )}
-
-                      {formData.placement_type === "outdoor" && (
-                        <div className="pt-2">
-                          <label className="block font-semibold text-slate-700 mb-1">Lokasi Luar Ruangan *</label>
-                          <input
-                            type="text"
-                            value={formData.outdoor_location}
-                            onChange={(e) => setFormData({ ...formData, outdoor_location: e.target.value })}
-                            placeholder="Contoh: Lapangan Olahraga, Pos Satpam Depan, Taman Sekolah"
-                            className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white outline-none"
-                          />
-                        </div>
-                      )}
-                    </div>
-                  )}
 
                   {/* ======================================================== */}
-                  {/* PANDUAN JIKA RUANGAN BELUM DIPILIH */}
+                  {/* FORM INPUT DETAIL BARANG DI RUANGAN */}
                   {/* ======================================================== */}
-                  {placementMode === "room" && !formData.room_id ? (
-                    <div className="p-8 text-center bg-slate-50/70 rounded-2xl border-2 border-dashed border-slate-200 text-slate-400">
-                      <div className="w-12 h-12 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center mx-auto text-xl mb-3 shadow-2xs">
-                        <FontAwesomeIcon icon={faDoorOpen} />
-                      </div>
-                      <h4 className="font-bold text-slate-800 text-sm">Pilih Ruangan di Atas</h4>
-                      <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1 leading-relaxed">
-                        Silakan pilih ruangan terlebih dahulu pada dropdown di atas. Setelah ruangan dipilih, formulir input detail barang & foto akan aktif secara otomatis.
-                      </p>
-                    </div>
-                  ) : (
-                    /* ======================================================== */
-                    /* LANGKAH 2: FORM INPUT DETAIL BARANG DI RUANGAN */
-                    /* ======================================================== */
-                    <div className="space-y-4 pt-1">
+                  <div className="space-y-4 pt-1">
                       <div className="flex items-center gap-2 pb-2 border-b border-slate-100">
                         <span className="w-5 h-5 rounded-full bg-teal-600 text-white font-bold text-[10px] flex items-center justify-center">
                           2
@@ -1330,13 +1218,12 @@ export default function BarangInventarisPage() {
                         />
                       </div>
                     </div>
-                  )}
                 </div>
 
                 {/* Footer Modal dengan Opsi Tetap di Ruangan */}
                 <div className="p-4 border-t border-slate-100 bg-slate-50/80 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
                   {/* Opsi Tetap di Ruangan (Khusus Tambah Barang Ruangan) */}
-                  {!editingItem && placementMode === "room" && formData.room_id ? (
+                  {!editingItem && formData.room_id ? (
                     <label className="flex items-center gap-2 cursor-pointer select-none text-xs text-slate-700">
                       <input
                         type="checkbox"
@@ -1362,7 +1249,7 @@ export default function BarangInventarisPage() {
                     </button>
                     <button
                       type="submit"
-                      disabled={placementMode === "room" && !formData.room_id}
+                      disabled={!formData.room_id}
                       className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:bg-slate-300 text-white font-bold transition shadow-xs cursor-pointer active:scale-95 disabled:cursor-not-allowed"
                     >
                       <FontAwesomeIcon icon={faPlus} className="text-xs" />

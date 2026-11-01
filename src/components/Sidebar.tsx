@@ -16,6 +16,7 @@ import {
   faQrcode,
   faFileLines,
   faPlus,
+  faMobileScreen,
 } from "@fortawesome/free-solid-svg-icons";
 
 interface SidebarProps {
@@ -40,10 +41,16 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       desc: "Master ruang & QR pintu ruangan",
     },
     {
-      name: "Inventaris Barang / Aset",
+      name: "Inventaris Barang Ruangan",
       href: "/barang",
       icon: faBoxesStacked,
-      desc: "Barang ruangan, mobile, outdoor, gudang",
+      desc: "Barang per ruangan fisik & KIR",
+    },
+    {
+      name: "Aset Bergerak (Mobile)",
+      href: "/aset-bergerak",
+      icon: faMobileScreen,
+      desc: "Laptop dinas, kamera, handycam, mic",
     },
     {
       name: "Peminjaman Aset",
