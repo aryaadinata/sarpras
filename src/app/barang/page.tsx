@@ -122,7 +122,7 @@ export default function BarangInventarisPage() {
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [selectedCondition, setSelectedCondition] = useState<string>("all");
-  const [selectedRoom, setSelectedRoom] = useState<string>("all");
+  const [selectedRoom, setSelectedRoom] = useState<string>("");
 
   // Modal Create / Edit
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -604,7 +604,7 @@ export default function BarangInventarisPage() {
                 onChange={(e) => setSelectedRoom(e.target.value)}
                 className="px-3.5 py-2 rounded-xl border-2 border-teal-500/50 bg-teal-50/50 text-xs font-bold text-slate-900 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none shadow-2xs cursor-pointer min-w-[200px]"
               >
-                <option value="all">Semua Ruangan</option>
+                <option value="">-- Pilih Ruang --</option>
                 {rooms.map((r) => (
                   <option key={r.id} value={r.id}>
                     {r.room_name} ({r.room_code})
@@ -613,26 +613,27 @@ export default function BarangInventarisPage() {
               </select>
             </div>
 
-            {/* TOMBOL TAMBAH BARANG TEPAT DISAMPING DROPDOWN */}
-            <button
-              type="button"
-              onClick={() => handleOpenCreate(selectedRoom !== "all" ? selectedRoom : undefined)}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs shadow-xs transition cursor-pointer active:scale-95 whitespace-nowrap"
-            >
-              <FontAwesomeIcon icon={faPlus} className="text-xs" />
-              <span>Tambah Barang{activeFilterRoom ? ` ke ${activeFilterRoom.room_name}` : ""}</span>
-            </button>
+            {/* MUNCULKAN TOMBOL TAMBAH BARANG & CETAK KIR JIKA RUANGAN SUDAH DIPILIH */}
+            {selectedRoom && activeFilterRoom && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => handleOpenCreate(selectedRoom)}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs shadow-xs transition cursor-pointer active:scale-95 whitespace-nowrap animate-in fade-in"
+                >
+                  <FontAwesomeIcon icon={faPlus} className="text-xs" />
+                  <span>+ Tambah Barang ke {activeFilterRoom.room_name}</span>
+                </button>
 
-            {/* TOMBOL CETAK KIR JIKA RUANGAN SPESIFIK DIPILIH */}
-            {activeFilterRoom && (
-              <Link
-                href={`/ruangan/${activeFilterRoom.id}/kir`}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow-2xs transition active:scale-95 whitespace-nowrap"
-                title="Buka Kartu Inventaris Ruang"
-              >
-                <FontAwesomeIcon icon={faPrint} />
-                <span>Cetak KIR</span>
-              </Link>
+                <Link
+                  href={`/ruangan/${activeFilterRoom.id}/kir`}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow-2xs transition active:scale-95 whitespace-nowrap animate-in fade-in"
+                  title="Buka Kartu Inventaris Ruang"
+                >
+                  <FontAwesomeIcon icon={faPrint} />
+                  <span>Cetak KIR</span>
+                </Link>
+              </>
             )}
           </div>
 
@@ -723,12 +724,26 @@ export default function BarangInventarisPage() {
                       Memuat daftar inventaris barang...
                     </td>
                   </tr>
+                ) : !selectedRoom ? (
+                  <tr>
+                    <td colSpan={9} className="text-center py-16 text-slate-400">
+                      <div className="w-12 h-12 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center mx-auto text-xl mb-3 shadow-2xs">
+                        <FontAwesomeIcon icon={faDoorOpen} />
+                      </div>
+                      <p className="font-bold text-slate-800 text-sm">Silakan Pilih Ruangan</p>
+                      <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1 leading-relaxed">
+                        Pilih salah satu ruangan pada dropdown <strong>-- Pilih Ruang --</strong> di atas untuk memunculkan daftar barang dan tombol tambah barang.
+                      </p>
+                    </td>
+                  </tr>
                 ) : items.length === 0 ? (
                   <tr>
                     <td colSpan={9} className="text-center py-12 text-slate-400">
                       <FontAwesomeIcon icon={faBoxesStacked} className="text-3xl text-slate-300 mb-2" />
-                      <p className="font-semibold text-slate-700">Tidak ada barang inventaris sesuai filter</p>
-                      <p className="text-[11px] text-slate-400 mt-0.5">Klik tombol Tambah Aset Baru untuk mulai mencatat barang.</p>
+                      <p className="font-semibold text-slate-700">Belum ada barang di {activeFilterRoom?.room_name || "ruangan ini"}</p>
+                      <p className="text-[11px] text-slate-400 mt-0.5">
+                        Klik tombol <strong>+ Tambah Barang</strong> di samping dropdown ruangan untuk mulai mencatat.
+                      </p>
                     </td>
                   </tr>
                 ) : (
