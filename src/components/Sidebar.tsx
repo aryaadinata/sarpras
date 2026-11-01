@@ -40,12 +40,6 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       desc: "Master ruang & QR pintu ruangan",
     },
     {
-      name: "Input Inventaris Ruang",
-      href: "/barang/input",
-      icon: faPlus,
-      desc: "Alur input aset bertahap per ruangan",
-    },
-    {
       name: "Inventaris Barang / Aset",
       href: "/barang",
       icon: faBoxesStacked,

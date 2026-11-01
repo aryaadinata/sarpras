@@ -27,6 +27,7 @@ import {
   faSpinner,
   faRotateRight,
   faEye,
+  faPrint,
 } from "@fortawesome/free-solid-svg-icons";
 import Swal from "sweetalert2";
 import QRCode from "qrcode";
@@ -561,6 +562,7 @@ export default function BarangInventarisPage() {
 
   // Objek Ruangan yang sedang dipilih di Modal
   const selectedRoomObj = rooms.find((r) => String(r.id) === String(formData.room_id));
+  const activeFilterRoom = rooms.find((r) => String(r.id) === String(selectedRoom));
 
   return (
     <DashboardShell>
@@ -573,105 +575,101 @@ export default function BarangInventarisPage() {
               <span>Inventarisasi Barang & Aset Sekolah</span>
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Pencatatan barang di ruangan fisik, aset bergerak, fasilitas luar ruangan, dan gudang
+              Pilih ruangan untuk melihat daftar barang di ruangan tersebut dan langsung menambah barang baru
             </p>
           </div>
+        </div>
 
-          <div className="flex items-center gap-2">
-            <Link
-              href="/barang/input"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs shadow-xs transition cursor-pointer active:scale-95"
+        {/* ======================================================== */}
+        {/* BAR PILIH RUANGAN & TAMBAH BARANG (TEPAT DI ATAS TABEL) */}
+        {/* ======================================================== */}
+        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          {/* SISI KIRI: Dropdown Pilih Ruangan + Tombol Tambah Barang Disampingnya */}
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex items-center gap-2">
+              <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5 whitespace-nowrap">
+                <FontAwesomeIcon icon={faDoorOpen} className="text-teal-600 text-sm" />
+                <span>Pilih Ruangan:</span>
+              </label>
+              <select
+                value={selectedRoom}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setSelectedRoom(val);
+                  if (val !== "all") {
+                    setActiveTab("room");
+                  }
+                }}
+                className="px-3.5 py-2 rounded-xl border-2 border-teal-500/50 bg-teal-50/50 text-xs font-bold text-slate-900 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none shadow-2xs cursor-pointer min-w-[200px]"
+              >
+                <option value="all">Semua Ruangan</option>
+                {rooms.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.room_name} ({r.room_code})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* TOMBOL TAMBAH BARANG TEPAT DISAMPING DROPDOWN */}
+            <button
+              type="button"
+              onClick={() => handleOpenCreate(selectedRoom !== "all" ? selectedRoom : undefined)}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs shadow-xs transition cursor-pointer active:scale-95 whitespace-nowrap"
             >
               <FontAwesomeIcon icon={faPlus} className="text-xs" />
-              <span>Input Inventaris Ruang</span>
-            </Link>
-            <button
-              type="button"
-              onClick={() => handleOpenCreate()}
-              className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition cursor-pointer active:scale-95 border border-slate-200"
-              title="Modal Cepat / Non-Ruangan"
-            >
-              <span>+ Cepat</span>
+              <span>Tambah Barang{activeFilterRoom ? ` ke ${activeFilterRoom.room_name}` : ""}</span>
             </button>
-          </div>
-        </div>
 
-        {/* TABS TIPE PENEMPATAN */}
-        <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-2">
-          {[
-            { id: "all", label: "Semua Aset", icon: faBoxesStacked },
-            { id: "room", label: "Ruangan Fisik", icon: faDoorOpen },
-            { id: "mobile", label: "Aset Bergerak (Mobile)", icon: faMobileScreen },
-            { id: "outdoor", label: "Luar Ruangan (Outdoor)", icon: faTree },
-            { id: "warehouse", label: "Stok Gudang", icon: faWarehouse },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
-                activeTab === tab.id
-                  ? "bg-teal-600 text-white shadow-2xs"
-                  : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
-              }`}
-            >
-              <FontAwesomeIcon icon={tab.icon} className="text-[11px]" />
-              <span>{tab.label}</span>
-            </button>
-          ))}
-        </div>
-
-        {/* BAR FILTER & PENCARIAN */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
-          {/* Input Search */}
-          <div className="relative">
-            <FontAwesomeIcon icon={faMagnifyingGlass} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari kode, nama aset, merk..."
-              className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none"
-            />
+            {/* TOMBOL CETAK KIR JIKA RUANGAN SPESIFIK DIPILIH */}
+            {activeFilterRoom && (
+              <Link
+                href={`/ruangan/${activeFilterRoom.id}/kir`}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow-2xs transition active:scale-95 whitespace-nowrap"
+                title="Buka Kartu Inventaris Ruang"
+              >
+                <FontAwesomeIcon icon={faPrint} />
+                <span>Cetak KIR</span>
+              </Link>
+            )}
           </div>
 
-          {/* Filter Kategori */}
-          <div>
+          {/* SISI KANAN: Pencarian Cepat & Filter Kategori */}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative flex-1 sm:w-48">
+              <FontAwesomeIcon
+                icon={faMagnifyingGlass}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"
+              />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Cari aset..."
+                className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none"
+              />
+            </div>
+
             <select
               value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white outline-none"
+              className="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs bg-white text-slate-700 outline-none"
             >
               <option value="all">Semua Kategori</option>
               {categories.map((c) => (
-                <option key={c.id} value={c.id}>{c.category_name}</option>
+                <option key={c.id} value={c.id}>
+                  {c.category_name}
+                </option>
               ))}
             </select>
-          </div>
 
-          {/* Filter Ruangan */}
-          <div>
-            <select
-              value={selectedRoom}
-              onChange={(e) => setSelectedRoom(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white outline-none"
-            >
-              <option value="all">Semua Ruangan</option>
-              {rooms.map((r) => (
-                <option key={r.id} value={r.id}>{r.room_name} ({r.room_code})</option>
-              ))}
-            </select>
-          </div>
-
-          {/* Filter Kondisi */}
-          <div>
             <select
               value={selectedCondition}
               onChange={(e) => setSelectedCondition(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white outline-none"
+              className="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs bg-white text-slate-700 outline-none"
             >
               <option value="all">Semua Kondisi</option>
-              <option value="Baik">Kondisi Baik</option>
+              <option value="Baik">Baik</option>
               <option value="Rusak Ringan">Rusak Ringan</option>
               <option value="Rusak Berat">Rusak Berat</option>
             </select>
@@ -680,6 +678,26 @@ export default function BarangInventarisPage() {
 
         {/* TABEL DATA BARANG INVENTARIS */}
         <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+          {/* Banner Ruangan Aktif jika ruangan dipilih */}
+          {activeFilterRoom && (
+            <div className="bg-teal-50/80 border-b border-teal-200/80 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-teal-500"></span>
+                <span className="text-xs font-bold text-teal-950">
+                  Daftar Barang Ruangan: <span className="underline">{activeFilterRoom.room_name} ({activeFilterRoom.room_code})</span>
+                </span>
+                <span className="text-[11px] text-teal-700">
+                  &bull; {activeFilterRoom.building || "Gedung Utama"} ({activeFilterRoom.floor || "Lantai 1"})
+                </span>
+              </div>
+              <div className="flex items-center gap-3 text-xs text-teal-900">
+                <span>PIC: <strong>{activeFilterRoom.pic_name || "Belum ditentukan"}</strong></span>
+                <span className="font-bold text-teal-700 bg-white px-2.5 py-0.5 rounded-lg border border-teal-200 shadow-2xs">
+                  {items.length} Barang Terdaftar
+                </span>
+              </div>
+            </div>
+          )}
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase text-[10px] tracking-wider">

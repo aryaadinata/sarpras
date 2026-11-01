@@ -416,7 +416,7 @@ export default function RuanganPage() {
                         <td className="py-3.5 px-4 text-center">
                           <div className="inline-flex items-center gap-1.5">
                             <Link
-                              href={`/barang/input?roomId=${room.id}`}
+                              href={`/barang?roomId=${room.id}&openAdd=true`}
                               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 font-bold text-xs border border-teal-200 transition active:scale-95 cursor-pointer whitespace-nowrap shadow-2xs"
                               title="Input barang baru ke ruangan ini"
                             >
@@ -565,7 +565,7 @@ export default function RuanganPage() {
 
                     <div className="inline-flex items-center gap-1.5">
                       <Link
-                        href={`/barang/input?roomId=${room.id}`}
+                        href={`/barang?roomId=${room.id}&openAdd=true`}
                         className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 font-bold text-xs border border-teal-200 transition active:scale-95 cursor-pointer"
                         title="Input barang ke ruangan ini"
                       >
