@@ -1,18 +1,31 @@
 @import "tailwindcss";
 
 @theme {
-  --color-biruTerang: #578FCA;
-  --color-biruterang: #578FCA;
-  --color-foursmaBlue: #578FCA;
-  --color-sarprasTeal: #0D9488;
-  --color-sarprasTealLight: #F0FDFA;
-  --color-sarprasTealDark: #0F766E;
-  --color-foursmasky: #C3EBFA;
-  --color-foursmaskylight: #EDF9FD;
+  --color-biruTerang: #33A4DC;
+  --color-biruterang: #33A4DC;
+  --color-foursmaBlue: #103057;
+  --color-sarprasTeal: #33A4DC;
+  --color-sarprasTealLight: #F0F8FD;
+  --color-sarprasTealDark: #103057;
+  --color-foursmasky: #DFEFFB;
+  --color-foursmaskylight: #F0F8FD;
+
+  /* Palet Warna Sistem Sesuai Logo SV (Deep Navy #103057 & Sky Blue #33A4DC) */
+  --color-teal-50: #F0F8FD;
+  --color-teal-100: #DFEFFB;
+  --color-teal-200: #B9DFF6;
+  --color-teal-300: #7CC6EE;
+  --color-teal-400: #4BB2E5;
+  --color-teal-500: #33A4DC;
+  --color-teal-600: #208BC3;
+  --color-teal-700: #103057;
+  --color-teal-800: #0C2544;
+  --color-teal-900: #081B33;
+  --color-teal-950: #051121;
 }
 
 :root {
-  --background: #f8fafc;
+  --background: #eaeaea;
   --foreground: #0f172a;
 }
 
@@ -35,12 +48,12 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(13, 148, 136, 0.2);
+  background: rgba(51, 164, 220, 0.28);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(13, 148, 136, 0.4);
+  background: rgba(16, 48, 87, 0.5);
 }
 
 @media print {
@@ -52,4 +65,3 @@ body {
     color: black !important;
   }
 }
-

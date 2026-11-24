@@ -76,20 +76,29 @@ export default function SarprasDashboardPage() {
         <div className="bg-gradient-to-r from-teal-700 via-teal-800 to-slate-900 rounded-3xl p-6 sm:p-8 text-white shadow-sm relative overflow-hidden">
           <div className="relative z-10 max-w-2xl">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-500/20 border border-teal-400/30 text-teal-300 text-xs font-semibold mb-3">
-              <FontAwesomeIcon icon={faBoxesStacked} className="text-[11px]" />
-              <span>Sistem Manajemen Sarana & Prasarana</span>
+              {settings?.logo_url ? (
+                <img
+                  src={settings.logo_url}
+                  alt={settings?.app_name || "Logo"}
+                  className="w-3.5 h-3.5 object-contain brightness-0 invert"
+                />
+              ) : (
+                <FontAwesomeIcon icon={faBoxesStacked} className="text-[11px]" />
+              )}
+              <span>{settings?.app_tagline || "Sistem Manajemen Sarana & Prasarana"}</span>
             </span>
             <h2 className="text-xl sm:text-2xl font-black tracking-tight">
               {settings?.app_name || "Inventarisasi Aset & Sarpras Sekolah"}
             </h2>
             <p className="mt-2 text-xs sm:text-sm text-teal-100/90 leading-relaxed">
-              Pantau seluruh aset fisik sekolah, cetak Kartu Inventaris Ruang (KIR) resmi, kelola aset bergerak, dan buat stiker QR code untuk audit cepat.
+              {settings?.app_description ||
+                "Pantau seluruh aset fisik sekolah, cetak Kartu Inventaris Ruang (KIR) resmi, kelola aset bergerak, dan buat stiker QR code untuk audit cepat."}
             </p>
 
             <div className="flex flex-wrap gap-3 mt-5">
               <Link
                 href="/barang?action=create"
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-xs shadow-sm transition active:scale-95"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-white font-bold text-xs shadow-sm transition active:scale-95"
               >
                 <FontAwesomeIcon icon={faPlus} className="text-xs" />
                 <span>Tambah Barang Baru</span>
@@ -105,7 +114,15 @@ export default function SarprasDashboardPage() {
           </div>
 
           <div className="absolute right-6 -bottom-6 opacity-10 hidden sm:block pointer-events-none">
-            <FontAwesomeIcon icon={faBoxesStacked} className="text-[200px]" />
+            {settings?.logo_url ? (
+              <img
+                src={settings.logo_url}
+                alt={settings?.app_name || "Logo Sistem"}
+                className="w-[220px] h-[220px] object-contain brightness-0 invert"
+              />
+            ) : (
+              <FontAwesomeIcon icon={faBoxesStacked} className="text-[200px]" />
+            )}
           </div>
         </div>
 

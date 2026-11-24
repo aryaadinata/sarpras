@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, use } from "react";
+import React, { useState, useEffect, useMemo, use } from "react";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
@@ -18,6 +18,11 @@ export default function CetakKirPage({ params }: { params: Promise<{ id: string 
 
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [date, setDate] = useState(() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  });
+  const [includeSignature, setIncludeSignature] = useState(true);
 
   useEffect(() => {
     const fetchKir = async () => {
@@ -50,7 +55,7 @@ export default function CetakKirPage({ params }: { params: Promise<{ id: string 
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-100 text-xs text-slate-500">
+      <div className="min-h-screen flex items-center justify-center bg-[#eaeaea] text-xs text-slate-500">
         Memuat dokumen Kartu Inventaris Ruang (KIR)...
       </div>
     );
@@ -58,7 +63,7 @@ export default function CetakKirPage({ params }: { params: Promise<{ id: string 
 
   if (!data || !data.room) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-slate-100 text-xs text-slate-600 gap-3">
+      <div className="min-h-screen flex flex-col items-center justify-center bg-[#eaeaea] text-xs text-slate-600 gap-3">
         <p>Data ruangan tidak ditemukan.</p>
         <Link href="/ruangan" className="px-4 py-2 rounded-xl bg-teal-600 text-white font-bold">
           Kembali ke Daftar Ruangan
@@ -69,14 +74,23 @@ export default function CetakKirPage({ params }: { params: Promise<{ id: string 
 
   const { room, items, settings, summary } = data;
 
-  const todayFormatted = new Intl.DateTimeFormat("id-ID", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(new Date());
+  const letterheadUrl = settings.letterhead_image || settings.letterhead || "/static/uploads/school_letterhead_1791255670_0bd00d.png";
+  const headmasterSigUrl = settings.headmaster_signature || "/static/uploads/headmaster_sig_1791257072_4fd983.png";
+
+  const formattedDate = useMemo(() => {
+    if (!date) return "";
+    const parts = date.split("-");
+    if (parts.length === 3) {
+      const d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+      if (!isNaN(d.getTime())) {
+        return d.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+      }
+    }
+    return date;
+  }, [date]);
 
   return (
-    <div className="min-h-screen bg-slate-100 py-6 px-4 sm:px-6 print:p-0 print:bg-white text-slate-800">
+    <div className="min-h-screen bg-[#eaeaea] py-6 px-4 sm:px-6 print:p-0 print:bg-white text-slate-800">
       {/* Control Bar (Disembunyikan saat cetak) */}
       <div className="max-w-5xl mx-auto mb-6 flex items-center justify-between no-print">
         <Link
@@ -87,17 +101,42 @@ export default function CetakKirPage({ params }: { params: Promise<{ id: string 
           <span>Kembali ke Daftar Ruangan</span>
         </Link>
 
-        <div className="flex items-center gap-3">
-          <span className="text-xs text-slate-500 hidden sm:inline">
-            Tips: Gunakan orientasi <strong>Landscape</strong> pada dialog printer
-          </span>
+        <div className="flex items-center gap-2 flex-wrap">
+          {/* Form Tanggal Pengesahan */}
+          <div
+            className="flex items-center gap-1.5 h-8 px-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-[11px] shadow-2xs"
+            title="Pilih Tanggal Pengesahan Dokumen KIR"
+          >
+            <span className="text-slate-400 font-semibold">Tgl:</span>
+            <input
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              className="bg-transparent text-slate-800 text-[11px] font-semibold focus:outline-none cursor-pointer"
+            />
+          </div>
+
+          {/* Checkbox Sertakan TTD */}
+          <label
+            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-[11px] font-semibold cursor-pointer select-none shadow-2xs"
+            title="Centang untuk menyertakan blok tanda tangan pengesahan"
+          >
+            <input
+              type="checkbox"
+              checked={includeSignature}
+              onChange={(e) => setIncludeSignature(e.target.checked)}
+              className="w-3.5 h-3.5 text-teal-600 rounded border-slate-300 focus:ring-teal-500 cursor-pointer"
+            />
+            <span>Sertakan TTD</span>
+          </label>
+
           <button
             type="button"
             onClick={handlePrint}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-sm transition cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-sm transition cursor-pointer"
           >
             <FontAwesomeIcon icon={faPrint} className="text-xs" />
-            <span>Cetak Dokumen KIR</span>
+            <span>Cetak KIR</span>
           </button>
         </div>
       </div>
@@ -105,27 +144,27 @@ export default function CetakKirPage({ params }: { params: Promise<{ id: string 
       {/* Dokumen KIR Resmi Kertas Landscape A4 / F4 */}
       <div className="max-w-5xl mx-auto bg-white border border-slate-300 shadow-md print:shadow-none print:border-none p-8 sm:p-10 rounded-xl print:p-0 text-slate-900">
         {/* KOP SURAT RESMI */}
-        {settings.letterhead_image ? (
-          <div className="mb-4 pb-2 border-b-2 border-black">
+        {letterheadUrl ? (
+          <div className="w-full mb-3 flex justify-center">
             <img
-              src={settings.letterhead_image}
+              src={letterheadUrl}
               alt="Kop Surat Resmi"
-              className="w-full h-auto max-h-32 object-contain mx-auto"
+              className="w-full h-auto max-h-36 object-contain"
             />
           </div>
         ) : (
           <div className="text-center pb-4 border-b-4 border-double border-slate-900 mb-4">
             <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-700">
-              PEMERINTAH PROVINSI / DAERAH
+              PEMERINTAH PROVINSI BALI
             </p>
             <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-700">
-              DINAS PENDIDIKAN DAN KEBUDAYAAN
+              DINAS PENDIDIKAN KEPEMUDAAN DAN OLAHRAGA
             </p>
             <h1 className="text-lg sm:text-xl font-black uppercase tracking-tight text-slate-950 mt-0.5">
-              {settings.school_name || "SMA NEGERI CONTOH"}
+              {settings.school_name || "SMA NEGERI 4 SINGARAJA"}
             </h1>
             <p className="text-[11px] text-slate-600 mt-1">
-              {settings.school_address || "Jalan Pendidikan No. 1, Telp. (0361) 123456"}
+              {settings.school_address || "Jalan Melati, Kelurahan Banjar Jawa, Singaraja"}
             </p>
           </div>
         )}
@@ -261,57 +300,66 @@ export default function CetakKirPage({ params }: { params: Promise<{ id: string 
         </div>
 
         {/* BLOK TANDA TANGAN (KIRI: PENANGGUNG JAWAB RUANG, KANAN: KEPSEK) */}
-        <div className="grid grid-cols-2 gap-8 text-xs pt-2">
-          {/* Tanda Tangan Kiri: PIC Ruangan */}
-          <div className="text-center flex flex-col justify-between h-40">
-            <div>
-              <p className="text-slate-600">Mengetahui / Penanggung Jawab Ruangan,</p>
-              <p className="font-bold text-slate-900 mt-0.5">{room.room_name}</p>
+        <div className="grid grid-cols-2 gap-8 text-xs pt-4 font-serif">
+          {/* SISI KIRI: PENANGGUNG JAWAB RUANGAN */}
+          <div className="relative flex flex-col items-center justify-between min-h-[140px] text-center">
+            <div className="z-10 relative">
+              <p className="text-slate-700 leading-tight">Mengetahui,</p>
+              <p className="font-bold text-slate-900 leading-tight mt-0.5">
+                Penanggung Jawab {room.room_name}
+              </p>
             </div>
 
-            <div className="mt-auto">
-              <p className="font-bold text-slate-950 underline underline-offset-2">
+            <div className="h-[2cm] w-full" />
+
+            <div className="z-10 relative">
+              <p className="font-bold underline text-slate-950 text-xs sm:text-[13px] whitespace-nowrap">
                 {room.pic_name || "( ..................................................... )"}
               </p>
-              <p className="text-slate-600 text-[11px] mt-0.5">
+              <p className="text-[11px] text-slate-700 font-mono mt-0.5">
                 NIP. {room.pic_nip || "...................................................."}
               </p>
             </div>
           </div>
 
-          {/* Tanda Tangan Kanan: Kepala Sekolah */}
-          <div className="text-center flex flex-col justify-between h-40 relative">
-            <div>
-              <p className="text-slate-600">Ditetapkan pada: {todayFormatted}</p>
-              <p className="font-bold text-slate-900 mt-0.5">Kepala Sekolah,</p>
-            </div>
-
-            {/* Area Scan Cap & TTD Kepsek */}
-            <div className="relative w-48 h-20 mx-auto my-1 flex items-center justify-center">
-              {settings.school_stamp && (
-                <img
-                  src={settings.school_stamp}
-                  alt="Cap Stempel Sekolah"
-                  className="absolute left-2 w-20 h-20 object-contain opacity-85 pointer-events-none"
-                />
-              )}
-              {settings.headmaster_signature && (
-                <img
-                  src={settings.headmaster_signature}
-                  alt="Tanda Tangan Kepala Sekolah"
-                  className="relative z-10 w-36 h-18 object-contain"
-                />
-              )}
-            </div>
-
-            <div className="mt-auto relative z-20">
-              <p className="font-bold text-slate-950 underline underline-offset-2">
-                {settings.headmaster_name || "Nama Kepala Sekolah, M.Pd."}
+          {/* SISI KANAN: KEPALA SEKOLAH */}
+          <div className="relative flex flex-col items-center justify-between min-h-[140px] text-center">
+            <div className="z-10 relative">
+              <p className="text-slate-700 leading-tight">
+                {settings.city || "Singaraja"}, {formattedDate}
               </p>
-              <p className="text-slate-600 text-[11px] mt-0.5">
-                NIP. {settings.headmaster_nip || "19700101 199501 1 001"}
+              <p className="font-bold text-slate-900 leading-tight mt-0.5">
+                Kepala {settings.school_name || "SMA Negeri 4 Singaraja"}
               </p>
             </div>
+
+            <div className="h-[2cm] w-full" />
+
+            <div className="z-10 relative">
+              <p className="font-bold underline text-slate-950 text-xs sm:text-[13px] whitespace-nowrap">
+                {settings.headmaster_name || "Putu Gede Wartawan, S.Pd., M.Pd."}
+              </p>
+              <p className="text-[11px] text-slate-700 font-mono mt-0.5">
+                NIP. {settings.headmaster_nip || "197002241995031003"}
+              </p>
+            </div>
+
+            {/* SCAN CAP & TTD KEPSEK (TINGGI PERSIS 4 CM, MENIMPA JABATAN & NAMA SECARA NATURAL) */}
+            {includeSignature && headmasterSigUrl && (
+              <img
+                src={headmasterSigUrl}
+                alt="TTD & Cap Kepala Sekolah"
+                style={{
+                  height: "4cm",
+                  width: "auto",
+                  top: "-4px",
+                  left: "50%",
+                  transform: "translateX(-65%)",
+                  mixBlendMode: "multiply",
+                }}
+                className="absolute max-w-none object-contain pointer-events-none z-20 select-none"
+              />
+            )}
           </div>
         </div>
       </div>

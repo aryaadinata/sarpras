@@ -16,7 +16,7 @@
     "@tailwindcss/postcss": "^4.3.3",
     "date-fns": "^4.4.0",
     "html5-qrcode": "^2.3.8",
-    "next": "16.4.3",
+    "next": "16.4.6",
     "postcss": "^8.5.32",
     "qrcode": "^1.5.4",
     "react": "19.3.0",
@@ -31,7 +31,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.4.3",
+    "eslint-config-next": "16.4.6",
     "tailwindcss": "^4",
     "typescript": "^5"
   }

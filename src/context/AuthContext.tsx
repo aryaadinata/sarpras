@@ -84,23 +84,46 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       if (activeToken) {
         const parsed = parseJwt(activeToken);
-        if (!parsed) {
+        if (!parsed || (parsed.exp && Date.now() >= parsed.exp * 1000)) {
           localStorage.removeItem("sarpras_token");
           setToken(null);
           setUser(null);
         } else {
           setToken(activeToken);
           setUser(parsed);
-          localStorage.setItem("sarpras_token", activeToken);
-          document.cookie = `sarpras_token=${activeToken}; path=/; max-age=86400; SameSite=Lax`;
+          try {
+            localStorage.setItem("sarpras_token", activeToken);
+            document.cookie = `sarpras_token=${activeToken}; path=/; max-age=86400; SameSite=Lax`;
+          } catch {}
+          setIsLoading(false);
+          return;
         }
-      } else {
-        setToken(null);
-        setUser(null);
       }
-    } catch {
+
+      // Jika berada di halaman publik scan QR (/scan/...), izinkan akses tanpa login
+      if (typeof window !== "undefined" && window.location.pathname.startsWith("/scan")) {
+        setIsLoading(false);
+        return;
+      }
+
+      // Jika tidak ada token sesi yang valid, kosongkan user dan arahkan ke login SSO
       setToken(null);
       setUser(null);
+      if (typeof window !== "undefined") {
+        window.location.replace("http://localhost:3000/login?redirect=sarpras");
+        return;
+      }
+    } catch {
+      if (typeof window !== "undefined" && window.location.pathname.startsWith("/scan")) {
+        setIsLoading(false);
+        return;
+      }
+      setToken(null);
+      setUser(null);
+      if (typeof window !== "undefined") {
+        window.location.replace("http://localhost:3000/login?redirect=sarpras");
+        return;
+      }
     } finally {
       setIsLoading(false);
     }
@@ -123,11 +146,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       localStorage.removeItem("sarpras_token");
       localStorage.removeItem("siak_jwt_token");
       localStorage.removeItem("siak_token");
+      localStorage.clear();
       document.cookie = "sarpras_token=; path=/; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT";
       document.cookie = "siak_token=; path=/; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT";
       document.cookie = "siak_role=; path=/; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT";
     } catch {}
-    window.location.href = "http://localhost:3000/login?logout=true";
+    window.location.href = "http://localhost:3000/logout";
   }, []);
 
   const role = user?.role?.toLowerCase() || "";

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faMobileScreen,
@@ -23,6 +24,8 @@ import {
   faCoins,
   faCalendarDays,
   faFolderOpen,
+  faSpinner,
+  faSave,
 } from "@fortawesome/free-solid-svg-icons";
 import Swal from "sweetalert2";
 import QRCode from "qrcode";
@@ -123,8 +126,17 @@ interface Item {
   photo?: string;
 }
 
+interface Personnel {
+  id: string;
+  role: "Guru" | "Pegawai";
+  name: string;
+  raw_name: string;
+  nip: string;
+  phone: string;
+}
+
 export default function AsetBergerakPage() {
-  const { settings } = useSarpras();
+  const { settings, refreshSettings } = useSarpras();
 
   const [items, setItems] = useState<Item[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
@@ -177,9 +189,38 @@ export default function AsetBergerakPage() {
     reason: "",
   });
 
+  // Searchable Dropdown Guru & Pegawai (SIAK)
+  const [personnelList, setPersonnelList] = useState<Personnel[]>([]);
+  const [personnelSearch, setPersonnelSearch] = useState("");
+  const [isPersonnelLoading, setIsPersonnelLoading] = useState(false);
+  const [isPersonnelOpen, setIsPersonnelOpen] = useState(false);
+  const personnelRef = useRef<HTMLDivElement>(null);
+
+  // Searchable Dropdown Guru & Pegawai untuk Modal Mutasi
+  const [mutasiPersonnelSearch, setMutasiPersonnelSearch] = useState("");
+  const [isMutasiPersonnelOpen, setIsMutasiPersonnelOpen] = useState(false);
+  const mutasiPersonnelRef = useRef<HTMLDivElement>(null);
+
   // Modal Label Stiker QR
   const [selectedQrItem, setSelectedQrItem] = useState<Item | null>(null);
   const [itemQrDataUrl, setItemQrDataUrl] = useState<string>("");
+
+  // Modal Cetak Berita Acara Serah Terima (BAST)
+  const [bastItem, setBastItem] = useState<Item | null>(null);
+  const [bastDate, setBastDate] = useState<string>(() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  });
+  const [bastNumber, setBastNumber] = useState<string>("");
+  const [bastFirstPartyRole, setBastFirstPartyRole] = useState<"coordinator" | "headmaster">("coordinator");
+  const [bastFirstPartyName, setBastFirstPartyName] = useState<string>("");
+  const [bastFirstPartyNip, setBastFirstPartyNip] = useState<string>("");
+  const [bastFirstPartyPosition, setBastFirstPartyPosition] = useState<string>("Pengurus Barang / Koordinator Sarpras");
+  const [bastSecondPartyName, setBastSecondPartyName] = useState<string>("");
+  const [bastSecondPartyNip, setBastSecondPartyNip] = useState<string>("");
+  const [bastSecondPartyPosition, setBastSecondPartyPosition] = useState<string>("Guru / Pegawai");
+  const [bastIncludeAllHolderItems, setBastIncludeAllHolderItems] = useState<boolean>(false);
+  const [bastIncludeSignature, setBastIncludeSignature] = useState<boolean>(true);
 
   // Lightbox Preview Foto
   const [previewPhotoUrl, setPreviewPhotoUrl] = useState<string | null>(null);
@@ -229,6 +270,77 @@ export default function AsetBergerakPage() {
     fetchCategories();
   }, []);
 
+  // Fetch data guru & pegawai dari SIAK saat mengetik nama pemegang
+  const searchPersonnel = async (query: string) => {
+    try {
+      setIsPersonnelLoading(true);
+      const qParam = encodeURIComponent(query || "");
+      const res = await fetch(`/api/backend/api/sarpras/personnel?q=${qParam}`).catch(() =>
+        fetch(`http://127.0.0.1:5000/api/sarpras/personnel?q=${qParam}`)
+      );
+      if (res.ok) {
+        const json = await res.json();
+        if (json.success) {
+          setPersonnelList(json.personnel);
+        }
+      }
+    } catch (e) {
+      console.error("Gagal mengambil daftar guru/pegawai:", e);
+    } finally {
+      setIsPersonnelLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!isPersonnelOpen) return;
+    const timer = setTimeout(() => {
+      searchPersonnel(personnelSearch);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [personnelSearch, isPersonnelOpen]);
+
+  useEffect(() => {
+    if (!isMutasiPersonnelOpen) return;
+    const timer = setTimeout(() => {
+      searchPersonnel(mutasiPersonnelSearch);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [mutasiPersonnelSearch, isMutasiPersonnelOpen]);
+
+  // Tutup dropdown saat klik di luar
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (personnelRef.current && !personnelRef.current.contains(event.target as Node)) {
+        setIsPersonnelOpen(false);
+      }
+      if (mutasiPersonnelRef.current && !mutasiPersonnelRef.current.contains(event.target as Node)) {
+        setIsMutasiPersonnelOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const handleSelectPersonnel = (person: Personnel) => {
+    setFormData((prev) => ({
+      ...prev,
+      holder_name: person.name,
+      holder_contact: person.phone || prev.holder_contact,
+    }));
+    setPersonnelSearch(person.name);
+    setIsPersonnelOpen(false);
+  };
+
+  const handleSelectMutasiPersonnel = (person: Personnel) => {
+    setMutasiData((prev) => ({
+      ...prev,
+      to_holder: person.name,
+      to_contact: person.phone || prev.to_contact,
+    }));
+    setMutasiPersonnelSearch(person.name);
+    setIsMutasiPersonnelOpen(false);
+  };
+
   useEffect(() => {
     const timer = setTimeout(() => {
       fetchItems();
@@ -240,6 +352,8 @@ export default function AsetBergerakPage() {
     setEditingItem(null);
     setPhotoPreview("");
     setPhotoCompressionInfo(null);
+    setPersonnelSearch("");
+    setIsPersonnelOpen(false);
     setFormData({
       item_code: "",
       name: "",
@@ -264,6 +378,8 @@ export default function AsetBergerakPage() {
     setEditingItem(it);
     setPhotoPreview(it.photo || "");
     setPhotoCompressionInfo(null);
+    setPersonnelSearch(it.holder_name || "");
+    setIsPersonnelOpen(false);
     setFormData({
       item_code: it.item_code,
       name: it.name,
@@ -405,6 +521,8 @@ export default function AsetBergerakPage() {
   // Handle Mutasi Pemegang Aset Bergerak
   const handleOpenMutasi = (it: Item) => {
     setMutatingItem(it);
+    setMutasiPersonnelSearch("");
+    setIsMutasiPersonnelOpen(false);
     setMutasiData({
       to_holder: "",
       to_contact: "",
@@ -487,7 +605,7 @@ export default function AsetBergerakPage() {
       const qrData = await QRCode.toDataURL(scanUrl, {
         margin: 1,
         width: 300,
-        color: { dark: "#0f766e", light: "#ffffff" },
+        color: { dark: "#103057", light: "#ffffff" },
       });
 
       const canvas = document.createElement("canvas");
@@ -498,11 +616,11 @@ export default function AsetBergerakPage() {
         ctx.fillStyle = "#ffffff";
         ctx.fillRect(0, 0, 540, 360);
 
-        ctx.strokeStyle = "#0d9488";
+        ctx.strokeStyle = "#33A4DC";
         ctx.lineWidth = 6;
         ctx.strokeRect(8, 8, 524, 344);
 
-        ctx.fillStyle = "#0f766e";
+        ctx.fillStyle = "#103057";
         ctx.fillRect(8, 8, 524, 62);
 
         ctx.fillStyle = "#ffffff";
@@ -519,7 +637,7 @@ export default function AsetBergerakPage() {
           ctx.drawImage(qrImg, 24, 90, 180, 180);
 
           ctx.textAlign = "left";
-          ctx.fillStyle = "#0f766e";
+          ctx.fillStyle = "#103057";
           ctx.font = "bold 13px monospace";
           ctx.fillText(`KODE: ${it.item_code}`, 220, 115);
 
@@ -532,7 +650,7 @@ export default function AsetBergerakPage() {
           ctx.fillText(`Merk/Tipe: ${it.brand_type || "-"}`, 220, 170);
           ctx.fillText(`No. Seri : ${it.serial_number || "-"}`, 220, 192);
 
-          ctx.fillStyle = "#0f766e";
+          ctx.fillStyle = "#103057";
           ctx.font = "bold 13px sans-serif";
           ctx.fillText(`Pemegang : ${it.holder_name || "Petugas"}`, 220, 222);
 
@@ -564,6 +682,190 @@ export default function AsetBergerakPage() {
     link.click();
   };
 
+  // Helper ganti Pihak Pertama (Pengurus Barang vs Kepala Sekolah)
+  const handleChangeFirstPartyRole = (role: "coordinator" | "headmaster") => {
+    setBastFirstPartyRole(role);
+    if (role === "headmaster") {
+      setBastFirstPartyName(settings?.headmaster_name || "");
+      setBastFirstPartyNip(settings?.headmaster_nip || "-");
+      setBastFirstPartyPosition(`Kepala ${settings?.school_name || "Sekolah"}`);
+    } else {
+      setBastFirstPartyName(settings?.sarpras_coordinator_name || "");
+      setBastFirstPartyNip(settings?.sarpras_coordinator_nip || "-");
+      setBastFirstPartyPosition(
+        settings?.sarpras_coordinator_position || "Pengurus Barang / Koordinator Sarpras"
+      );
+    }
+  };
+
+  // Sinkronkan otomatis data Pihak Pertama saat settings selesai dimuat / diperbarui
+  useEffect(() => {
+    if (!settings) return;
+    if (bastFirstPartyRole === "coordinator") {
+      setBastFirstPartyName(settings.sarpras_coordinator_name || "");
+      setBastFirstPartyNip(settings.sarpras_coordinator_nip || "-");
+      setBastFirstPartyPosition(
+        settings.sarpras_coordinator_position || "Pengurus Barang / Koordinator Sarpras"
+      );
+    } else {
+      setBastFirstPartyName(settings.headmaster_name || "");
+      setBastFirstPartyNip(settings.headmaster_nip || "-");
+      setBastFirstPartyPosition(`Kepala ${settings.school_name || "Sekolah"}`);
+    }
+  }, [settings, bastFirstPartyRole]);
+
+  // Buka Modal Cetak Berita Acara Serah Terima (BAST)
+  const handleOpenBastModal = async (it: Item) => {
+    setBastItem(it);
+    setBastIncludeAllHolderItems(false);
+
+    // Segarkan data dari Profil Pengurus Barang & Pengaturan
+    refreshSettings();
+
+    const now = new Date();
+    const year = now.getFullYear();
+    const monthRoman = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"][now.getMonth()];
+    const paddedId = String(it.id).padStart(3, "0");
+    setBastNumber(`421.5/${paddedId}/BAST-SARPRAS/${monthRoman}/${year}`);
+
+    // Default Pihak Pertama: Pengurus Barang (ambil langsung dari Profil Pengurus Barang)
+    handleChangeFirstPartyRole("coordinator");
+
+    // Default Pihak Kedua (Guru / Pegawai Penerima)
+    const holderName = it.holder_name || "";
+    setBastSecondPartyName(holderName);
+    setBastSecondPartyNip("-");
+    setBastSecondPartyPosition("Guru / Pegawai");
+
+    // Cari NIP & Jabatan otomatis dari database SIAK jika nama cocok
+    if (holderName) {
+      try {
+        const qParam = encodeURIComponent(holderName);
+        const res = await fetch(`/api/backend/api/sarpras/personnel?q=${qParam}`).catch(() =>
+          fetch(`http://127.0.0.1:5000/api/sarpras/personnel?q=${qParam}`)
+        );
+        if (res.ok) {
+          const json = await res.json();
+          if (json.success && Array.isArray(json.personnel) && json.personnel.length > 0) {
+            const exact =
+              json.personnel.find(
+                (p: Personnel) =>
+                  p.name.toLowerCase() === holderName.toLowerCase() ||
+                  p.raw_name?.toLowerCase() === holderName.toLowerCase()
+              ) || json.personnel[0];
+            if (exact) {
+              if (exact.nip) setBastSecondPartyNip(exact.nip);
+              if (exact.role) setBastSecondPartyPosition(`${exact.role} ${settings?.school_name || "Sekolah"}`);
+            }
+          }
+        }
+      } catch {}
+    }
+  };
+
+  // Daftar barang yang masuk ke dokumen BAST (1 barang terpilih atau seluruh barang milik pemegang yang sama)
+  const bastItemsList = React.useMemo(() => {
+    if (!bastItem) return [];
+    if (!bastIncludeAllHolderItems || !bastItem.holder_name) return [bastItem];
+    return items.filter(
+      (i) => (i.holder_name || "").toLowerCase() === (bastItem.holder_name || "").toLowerCase()
+    );
+  }, [bastItem, bastIncludeAllHolderItems, items]);
+
+  // Format Tanggal Indonesia Lengkap beserta Nama Hari
+  const getBastDateDetails = (dateStr: string) => {
+    const parts = dateStr.split("-");
+    const d =
+      parts.length === 3
+        ? new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]))
+        : new Date();
+    const dayName = d.toLocaleDateString("id-ID", { weekday: "long" });
+    const fullDate = d.toLocaleDateString("id-ID", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    });
+    return { dayName, fullDate };
+  };
+
+  // Eksekusi Cetak Dokumen BAST (A4 Portrait)
+  const handlePrintBastDocument = () => {
+    const printArea = document.getElementById("bast-printable-document");
+    if (!printArea) {
+      window.print();
+      return;
+    }
+
+    try {
+      let iframe = document.getElementById("bast-print-hidden-iframe") as HTMLIFrameElement;
+      if (!iframe) {
+        iframe = document.createElement("iframe");
+        iframe.id = "bast-print-hidden-iframe";
+        iframe.style.position = "fixed";
+        iframe.style.top = "-9999px";
+        iframe.style.left = "-9999px";
+        iframe.style.width = "0px";
+        iframe.style.height = "0px";
+        iframe.style.border = "none";
+        document.body.appendChild(iframe);
+      }
+
+      const doc = iframe.contentWindow?.document;
+      if (doc) {
+        const headNodes = Array.from(document.querySelectorAll("style, link[rel='stylesheet']"))
+          .map((el) => el.outerHTML)
+          .join("\n");
+
+        doc.open();
+        doc.write(`<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <title>BAST - ${bastSecondPartyName || bastItem?.item_code || "Aset Bergerak"}</title>
+  ${headNodes}
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 12mm 15mm 12mm 15mm;
+    }
+    * {
+      box-sizing: border-box !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    html, body {
+      margin: 0 !important;
+      padding: 0 !important;
+      width: 100% !important;
+      background: #ffffff !important;
+      color: #000000 !important;
+      font-family: "Times New Roman", Times, serif !important;
+    }
+    table {
+      border-collapse: collapse !important;
+      width: 100% !important;
+    }
+  </style>
+</head>
+<body>
+  ${printArea.outerHTML}
+</body>
+</html>`);
+        doc.close();
+
+        setTimeout(() => {
+          iframe.contentWindow?.focus();
+          iframe.contentWindow?.print();
+        }, 350);
+        return;
+      }
+    } catch (e) {
+      console.warn("Iframe print fallback to window.print", e);
+    }
+
+    window.print();
+  };
+
   // Ringkasan Statistik
   const totalItems = items.reduce((sum, it) => sum + (it.quantity || 1), 0);
   const baikCount = items.filter((it) => it.condition === "Baik").reduce((sum, it) => sum + (it.quantity || 1), 0);
@@ -591,7 +893,7 @@ export default function AsetBergerakPage() {
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs shadow-xs transition cursor-pointer active:scale-95"
           >
             <FontAwesomeIcon icon={faPlus} className="text-xs" />
-            <span>+ Tambah Aset Bergerak</span>
+            <span>Tambah</span>
           </button>
         </div>
 
@@ -796,11 +1098,21 @@ export default function AsetBergerakPage() {
                         <div className="inline-flex items-center gap-1">
                           <button
                             type="button"
-                            onClick={() => handleOpenQrModal(it)}
-                            className="w-7 h-7 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-700 flex items-center justify-center transition cursor-pointer"
-                            title="Cetak Stiker QR"
+                            onClick={() => handleOpenBastModal(it)}
+                            className="h-7 px-2 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200/80 flex items-center justify-center gap-1 transition cursor-pointer font-bold text-[10px]"
+                            title="Cetak Surat Berita Acara Serah Terima Barang (BAST)"
                           >
-                            <FontAwesomeIcon icon={faQrcode} className="text-[11px]" />
+                            <FontAwesomeIcon icon={faPrint} className="text-[10px]" />
+                            <span>BAST</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleOpenQrModal(it)}
+                            className="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-900 text-white flex items-center justify-center transition cursor-pointer"
+                            title="Download Stiker QR"
+                          >
+                            <FontAwesomeIcon icon={faQrcode} className="text-[11px] text-teal-400" />
                           </button>
 
                           <button
@@ -873,26 +1185,93 @@ export default function AsetBergerakPage() {
               {/* Form Input Container */}
               <form onSubmit={handleSaveItem} className="flex-1 flex flex-col min-h-0">
                 <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4 text-xs">
-                  {/* INFORMASI PEMEGANG / CUSTODIAN (SANGAT KRUSIAL UNTUK ASET MOBILE) */}
+                  {/* INFORMASI PEMEGANG / CUSTODIAN (DROPDOWN AUTOCOMPLETE GURU & PEGAWAI SIAK) */}
                   <div className="p-4 rounded-2xl bg-teal-50/80 border border-teal-200/90 space-y-3">
-                    <div className="flex items-center gap-2 pb-1 border-b border-teal-200/60">
-                      <FontAwesomeIcon icon={faUserTie} className="text-teal-700" />
-                      <span className="font-bold text-teal-950 text-xs">Penanggung Jawab / Pemegang Aset (Custodian) *</span>
+                    <div className="flex items-center justify-between pb-1 border-b border-teal-200/60">
+                      <div className="flex items-center gap-2">
+                        <FontAwesomeIcon icon={faUserTie} className="text-teal-700" />
+                        <span className="font-bold text-teal-950 text-xs">Penanggung Jawab / Pemegang Aset (Custodian) *</span>
+                      </div>
+                      <span className="text-[10px] text-teal-700 font-semibold bg-teal-100/80 px-2 py-0.5 rounded-md">
+                        Guru & Pegawai SIAK
+                      </span>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
+                      <div className="relative" ref={personnelRef}>
                         <label className="block font-semibold text-slate-700 mb-1">
-                          Nama Pemegang / Pegawai / Divisi *
+                          Nama Pegawai / Pemegang *
                         </label>
-                        <input
-                          type="text"
-                          required
-                          value={formData.holder_name}
-                          onChange={(e) => setFormData({ ...formData, holder_name: e.target.value })}
-                          placeholder="Misal: Budi Santoso, S.Pd (Waka Sarpras)"
-                          className="w-full px-3 py-2 rounded-xl border border-teal-300 text-xs bg-white font-bold text-slate-800 outline-none focus:ring-2 focus:ring-teal-500/20"
-                        />
+                        <div className="relative">
+                          <input
+                            type="text"
+                            required
+                            value={personnelSearch}
+                            onFocus={() => {
+                              setIsPersonnelOpen(true);
+                              if (personnelList.length === 0) searchPersonnel(personnelSearch);
+                            }}
+                            onChange={(e) => {
+                              setPersonnelSearch(e.target.value);
+                              setFormData((prev) => ({ ...prev, holder_name: e.target.value }));
+                              setIsPersonnelOpen(true);
+                            }}
+                            placeholder="Ketik / cari nama guru atau pegawai..."
+                            className="w-full px-3 py-2 rounded-xl border border-teal-300 text-xs bg-white font-bold text-slate-800 outline-none focus:ring-2 focus:ring-teal-500/20 pr-8"
+                          />
+                          <div className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none">
+                            {isPersonnelLoading ? (
+                              <FontAwesomeIcon icon={faSpinner} className="animate-spin text-teal-600" />
+                            ) : (
+                              <FontAwesomeIcon icon={faMagnifyingGlass} />
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Dropdown Menu Hasil Pencarian Guru / Pegawai */}
+                        {isPersonnelOpen && (
+                          <div className="absolute left-0 right-0 top-full mt-1.5 z-50 bg-white rounded-2xl shadow-xl border border-teal-200 max-h-56 overflow-y-auto divide-y divide-slate-100 animate-in fade-in">
+                            {personnelList.length === 0 ? (
+                              <div className="p-3.5 text-center text-slate-400 text-xs">
+                                {isPersonnelLoading
+                                  ? "Mencari guru & pegawai di SIAK..."
+                                  : "Tidak ditemukan guru/pegawai (bisa tetap diketik manual)"}
+                              </div>
+                            ) : (
+                              personnelList.map((p) => (
+                                <button
+                                  key={p.id}
+                                  type="button"
+                                  onClick={() => handleSelectPersonnel(p)}
+                                  className="w-full p-2.5 text-left hover:bg-teal-50/80 transition flex items-center justify-between gap-2 cursor-pointer group"
+                                >
+                                  <div>
+                                    <div className="flex items-center gap-1.5">
+                                      <span
+                                        className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider ${
+                                          p.role === "Guru"
+                                            ? "bg-teal-100 text-teal-800"
+                                            : "bg-indigo-100 text-indigo-800"
+                                        }`}
+                                      >
+                                        {p.role}
+                                      </span>
+                                      <span className="font-bold text-slate-900 group-hover:text-teal-700 transition text-xs">
+                                        {p.name}
+                                      </span>
+                                    </div>
+                                    <p className="text-[10px] text-slate-500 font-mono mt-0.5">
+                                      {p.nip ? `NIP: ${p.nip}` : "Non-NIP"} {p.phone ? `• WA: ${p.phone}` : ""}
+                                    </p>
+                                  </div>
+                                  <span className="text-[10px] font-bold text-teal-600 opacity-0 group-hover:opacity-100 transition whitespace-nowrap">
+                                    Pilih &rarr;
+                                  </span>
+                                </button>
+                              ))
+                            )}
+                          </div>
+                        )}
                       </div>
 
                       <div>
@@ -903,82 +1282,11 @@ export default function AsetBergerakPage() {
                           type="text"
                           value={formData.holder_contact}
                           onChange={(e) => setFormData({ ...formData, holder_contact: e.target.value })}
-                          placeholder="0812-3456-7890"
+                          placeholder="Otomatis terisi / 0812-xxxx-xxxx"
                           className="w-full px-3 py-2 rounded-xl border border-teal-300 text-xs bg-white text-slate-800 outline-none focus:ring-2 focus:ring-teal-500/20"
                         />
                       </div>
                     </div>
-                  </div>
-
-                  {/* UPLOAD FOTO DENGAN AUTO-COMPRESS */}
-                  <div className="p-4 rounded-2xl bg-slate-50/90 border border-slate-200 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <label className="block font-bold text-slate-800 text-xs flex items-center gap-1.5">
-                        <FontAwesomeIcon icon={faCamera} className="text-teal-600" />
-                        <span>Foto Fisik Aset (Auto-Compress)</span>
-                      </label>
-                      <span className="text-[10px] text-teal-700 font-semibold bg-teal-50 px-2 py-0.5 rounded-md border border-teal-200">
-                        Otomatis Dikecilkan via Canvas
-                      </span>
-                    </div>
-
-                    {photoPreview ? (
-                      <div className="flex flex-col sm:flex-row items-center gap-4 bg-white p-3 rounded-xl border border-slate-200">
-                        <div className="relative w-28 h-28 rounded-xl overflow-hidden border border-slate-200 shadow-2xs shrink-0 group">
-                          <img src={photoPreview} alt="Preview Foto" className="w-full h-full object-cover" />
-                        </div>
-
-                        <div className="flex-1 space-y-2 text-center sm:text-left">
-                          {photoCompressionInfo ? (
-                            <div className="text-[11px] space-y-1">
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold border border-emerald-200">
-                                <FontAwesomeIcon icon={faCheckCircle} />
-                                <span>Hemat {photoCompressionInfo.savedPercent}% ({formatBytes(photoCompressionInfo.originalSize)} &rarr; {formatBytes(photoCompressionInfo.compressedSize)})</span>
-                              </span>
-                              <p className="text-slate-500">Resolusi dioptimalkan untuk loading cepat & hemat server</p>
-                            </div>
-                          ) : (
-                            <p className="text-slate-500 text-[11px]">Foto aset terpasang</p>
-                          )}
-
-                          <div className="flex items-center justify-center sm:justify-start gap-2 pt-1">
-                            <button
-                              type="button"
-                              onClick={() => fileInputRef.current?.click()}
-                              className="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 font-semibold text-xs cursor-pointer"
-                            >
-                              Ganti Foto
-                            </button>
-                            <button
-                              type="button"
-                              onClick={handleRemovePhoto}
-                              className="px-3 py-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 font-semibold text-xs cursor-pointer"
-                            >
-                              Hapus Foto
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    ) : (
-                      <div
-                        onClick={() => fileInputRef.current?.click()}
-                        className="border-2 border-dashed border-slate-300 hover:border-teal-500 bg-white p-5 rounded-2xl text-center cursor-pointer transition"
-                      >
-                        <FontAwesomeIcon icon={faCloudArrowUp} className="text-2xl text-slate-400 mb-1" />
-                        <p className="font-bold text-slate-700">Klik untuk upload foto barang</p>
-                        <p className="text-[11px] text-slate-400 mt-0.5">
-                          Foto kamera ponsel ukuran besar (3–10 MB) otomatis dikompresi menjadi ~100 KB
-                        </p>
-                      </div>
-                    )}
-
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept="image/*"
-                      onChange={handlePhotoUpload}
-                      className="hidden"
-                    />
                   </div>
 
                   {/* DETAIL NAMA & KATEGORI */}
@@ -1108,13 +1416,22 @@ export default function AsetBergerakPage() {
 
                     <div>
                       <label className="block font-semibold text-slate-700 mb-1">Harga Beli / Unit (Rp)</label>
-                      <input
-                        type="number"
-                        value={formData.price_per_unit}
-                        onChange={(e) => setFormData({ ...formData, price_per_unit: Number(e.target.value) })}
-                        placeholder="0"
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white outline-none"
-                      />
+                      <div className="relative">
+                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-xs pointer-events-none">
+                          Rp
+                        </span>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          value={formData.price_per_unit > 0 ? formData.price_per_unit.toLocaleString("id-ID") : ""}
+                          onChange={(e) => {
+                            const raw = e.target.value.replace(/\D/g, "");
+                            setFormData({ ...formData, price_per_unit: raw ? parseInt(raw, 10) : 0 });
+                          }}
+                          placeholder="0"
+                          className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 text-xs font-mono font-bold text-slate-800 bg-white outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500"
+                        />
+                      </div>
                     </div>
                   </div>
 
@@ -1127,6 +1444,105 @@ export default function AsetBergerakPage() {
                       onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
                       placeholder="Kelengkapan unit (charger, tas, kartu garansi, dsb.)..."
                       className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none resize-none"
+                    />
+                  </div>
+
+                  {/* UPLOAD FOTO DENGAN AUTO-COMPRESS (DITARUH PALING AKHIR) */}
+                  <div className="p-4 rounded-2xl bg-slate-50/90 border border-slate-200 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <label className="block font-bold text-slate-800 text-xs flex items-center gap-1.5">
+                        <FontAwesomeIcon icon={faCamera} className="text-teal-600" />
+                        <span>Foto Fisik Aset (Auto-Compress)</span>
+                      </label>
+                      <span className="text-[10px] text-teal-700 font-semibold bg-teal-50 px-2 py-0.5 rounded-md border border-teal-200">
+                        Auto Compress
+                      </span>
+                    </div>
+
+                    {photoPreview ? (
+                      <div className="flex flex-col sm:flex-row items-center gap-4 bg-white p-3 rounded-xl border border-slate-200">
+                        <div className="relative w-28 h-28 rounded-xl overflow-hidden border border-slate-200 shadow-2xs shrink-0 group">
+                          <img src={photoPreview} alt="Preview Foto" className="w-full h-full object-cover" />
+                          <div
+                            onClick={() => setPreviewPhotoUrl(photoPreview)}
+                            className="absolute inset-0 bg-black/40 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition cursor-pointer text-xs"
+                            title="Perbesar Foto"
+                          >
+                            <FontAwesomeIcon icon={faEye} />
+                          </div>
+                        </div>
+
+                        <div className="flex-1 space-y-1.5 text-xs text-slate-600 w-full">
+                          <p className="font-bold text-slate-900 flex items-center gap-1.5 text-emerald-600">
+                            <FontAwesomeIcon icon={faCheckCircle} />
+                            <span>Foto Siap Digunakan</span>
+                          </p>
+                          {photoCompressionInfo ? (
+                            <div className="p-2 rounded-lg bg-teal-50 text-[11px] text-teal-800 border border-teal-200/80 space-y-0.5">
+                              <div className="flex justify-between">
+                                <span>Ukuran Asli:</span>
+                                <strong className="text-slate-600">{formatBytes(photoCompressionInfo.originalSize)}</strong>
+                              </div>
+                              <div className="flex justify-between">
+                                <span>Setelah Kompresi:</span>
+                                <strong className="text-emerald-700">{formatBytes(photoCompressionInfo.compressedSize)}</strong>
+                              </div>
+                              <p className="text-[10px] text-emerald-700 font-bold pt-0.5">
+                                Hemat {photoCompressionInfo.savedPercent}% ukuran penyimpanan!
+                              </p>
+                            </div>
+                          ) : (
+                            <p className="text-slate-500 text-[11px]">Foto aset terpasang</p>
+                          )}
+
+                          <div className="flex items-center gap-2 pt-1">
+                            <button
+                              type="button"
+                              onClick={() => fileInputRef.current?.click()}
+                              className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition cursor-pointer"
+                            >
+                              Ganti Foto
+                            </button>
+                            <button
+                              type="button"
+                              onClick={handleRemovePhoto}
+                              className="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-semibold text-xs transition cursor-pointer"
+                            >
+                              Hapus Foto
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div
+                        onClick={() => fileInputRef.current?.click()}
+                        className="border-2 border-dashed border-slate-300 hover:border-teal-500 bg-white p-5 rounded-2xl text-center cursor-pointer transition group"
+                      >
+                        {isCompressing ? (
+                          <div className="py-2 text-teal-600 flex flex-col items-center">
+                            <FontAwesomeIcon icon={faSpinner} className="animate-spin text-2xl mb-1.5" />
+                            <span className="font-semibold text-xs">Mengompresi & Memproses Gambar...</span>
+                          </div>
+                        ) : (
+                          <div className="flex flex-col items-center text-slate-500 group-hover:text-teal-600 transition">
+                            <div className="w-10 h-10 rounded-xl bg-slate-100 group-hover:bg-teal-50 flex items-center justify-center text-lg mb-2 transition">
+                              <FontAwesomeIcon icon={faCloudArrowUp} />
+                            </div>
+                            <p className="font-bold text-slate-700 group-hover:text-teal-700">Klik untuk Ambil / Upload Foto Aset</p>
+                            <p className="text-[11px] text-slate-400 mt-0.5">
+                              Foto kamera ponsel ukuran besar (3–10 MB) otomatis dikompresi menjadi ~100 KB
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={handlePhotoUpload}
+                      className="hidden"
                     />
                   </div>
                 </div>
@@ -1144,8 +1560,8 @@ export default function AsetBergerakPage() {
                     type="submit"
                     className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold transition shadow-xs cursor-pointer active:scale-95"
                   >
-                    <FontAwesomeIcon icon={faPlus} className="text-xs" />
-                    <span>{editingItem ? "Simpan Perubahan" : "Simpan Aset Bergerak"}</span>
+                    <FontAwesomeIcon icon={faSave} className="text-xs" />
+                    <span>{editingItem ? "Simpan Perubahan" : "Simpan"}</span>
                   </button>
                 </div>
               </form>
@@ -1167,7 +1583,8 @@ export default function AsetBergerakPage() {
                 <button
                   type="button"
                   onClick={() => setIsMutasiModalOpen(false)}
-                  className="w-7 h-7 rounded-lg bg-slate-100 text-slate-500 hover:text-slate-800 flex items-center justify-center cursor-pointer"
+                  title="Tutup Modal"
+                  className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center transition cursor-pointer shrink-0"
                 >
                   <FontAwesomeIcon icon={faXmark} />
                 </button>
@@ -1182,16 +1599,82 @@ export default function AsetBergerakPage() {
                   </p>
                 </div>
 
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Nama Pemegang Baru *</label>
-                  <input
-                    type="text"
-                    required
-                    value={mutasiData.to_holder}
-                    onChange={(e) => setMutasiData({ ...mutasiData, to_holder: e.target.value })}
-                    placeholder="Nama pegawai / guru / tim baru"
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:ring-2 focus:ring-indigo-500/20"
-                  />
+                <div className="relative" ref={mutasiPersonnelRef}>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block font-bold text-slate-700">Nama Pemegang Baru *</label>
+                    <span className="text-[10px] text-indigo-700 font-semibold bg-indigo-50 px-2 py-0.5 rounded-md">
+                      Guru & Pegawai SIAK
+                    </span>
+                  </div>
+                  <div className="relative">
+                    <input
+                      type="text"
+                      required
+                      value={mutasiPersonnelSearch}
+                      onFocus={() => {
+                        setIsMutasiPersonnelOpen(true);
+                        if (personnelList.length === 0) searchPersonnel(mutasiPersonnelSearch);
+                      }}
+                      onChange={(e) => {
+                        setMutasiPersonnelSearch(e.target.value);
+                        setMutasiData({ ...mutasiData, to_holder: e.target.value });
+                        setIsMutasiPersonnelOpen(true);
+                      }}
+                      placeholder="Ketik / cari nama guru atau pegawai baru..."
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 outline-none focus:ring-2 focus:ring-indigo-500/20 pr-8"
+                    />
+                    <div className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none">
+                      {isPersonnelLoading ? (
+                        <FontAwesomeIcon icon={faSpinner} className="animate-spin text-indigo-600" />
+                      ) : (
+                        <FontAwesomeIcon icon={faMagnifyingGlass} />
+                      )}
+                    </div>
+                  </div>
+
+                  {isMutasiPersonnelOpen && (
+                    <div className="absolute left-0 right-0 top-full mt-1.5 z-50 bg-white rounded-2xl shadow-xl border border-indigo-200 max-h-48 overflow-y-auto divide-y divide-slate-100 animate-in fade-in">
+                      {personnelList.length === 0 ? (
+                        <div className="p-3 text-center text-slate-400 text-xs">
+                          {isPersonnelLoading
+                            ? "Mencari guru & pegawai di SIAK..."
+                            : "Tidak ditemukan guru/pegawai (bisa tetap diketik manual)"}
+                        </div>
+                      ) : (
+                        personnelList.map((p) => (
+                          <button
+                            key={p.id}
+                            type="button"
+                            onClick={() => handleSelectMutasiPersonnel(p)}
+                            className="w-full p-2.5 text-left hover:bg-indigo-50/80 transition flex items-center justify-between gap-2 cursor-pointer group"
+                          >
+                            <div>
+                              <div className="flex items-center gap-1.5">
+                                <span
+                                  className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider ${
+                                    p.role === "Guru"
+                                      ? "bg-teal-100 text-teal-800"
+                                      : "bg-indigo-100 text-indigo-800"
+                                  }`}
+                                >
+                                  {p.role}
+                                </span>
+                                <span className="font-bold text-slate-900 group-hover:text-indigo-700 transition text-xs">
+                                  {p.name}
+                                </span>
+                              </div>
+                              <p className="text-[10px] text-slate-500 font-mono mt-0.5">
+                                {p.nip ? `NIP: ${p.nip}` : "Non-NIP"} {p.phone ? `• WA: ${p.phone}` : ""}
+                              </p>
+                            </div>
+                            <span className="text-[10px] font-bold text-indigo-600 opacity-0 group-hover:opacity-100 transition whitespace-nowrap">
+                              Pilih &rarr;
+                            </span>
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 <div>
@@ -1250,7 +1733,8 @@ export default function AsetBergerakPage() {
                 <button
                   type="button"
                   onClick={() => setSelectedQrItem(null)}
-                  className="w-7 h-7 rounded-lg bg-slate-100 text-slate-500 hover:text-slate-800 flex items-center justify-center cursor-pointer"
+                  title="Tutup Modal"
+                  className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center transition cursor-pointer shrink-0"
                 >
                   <FontAwesomeIcon icon={faXmark} />
                 </button>
@@ -1268,28 +1752,459 @@ export default function AsetBergerakPage() {
                   </div>
                 )}
 
-                <div className="flex items-center justify-center gap-2">
+                <div className="flex items-center justify-center">
                   <button
                     type="button"
                     onClick={downloadItemQr}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs shadow-xs transition active:scale-95 cursor-pointer"
+                    className="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs shadow-xs transition active:scale-95 cursor-pointer"
                   >
                     <FontAwesomeIcon icon={faDownload} />
                     <span>Unduh Gambar Stiker PNG</span>
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!itemQrDataUrl) return;
-                      const win = window.open("");
-                      win?.document.write(`<img src="${itemQrDataUrl}" style="width:100%;max-width:540px;" onload="window.print();"/>`);
-                    }}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 font-bold text-xs transition cursor-pointer"
-                  >
-                    <FontAwesomeIcon icon={faPrint} />
-                    <span>Cetak Langsung</span>
-                  </button>
                 </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ======================================================== */}
+        {/* MODAL PRATINJAU & CETAK SURAT BERITA ACARA SERAH TERIMA (BAST) */}
+        {/* ======================================================== */}
+        {bastItem && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-900/70 backdrop-blur-xs animate-in fade-in duration-200"
+            onClick={() => setBastItem(null)}
+          >
+            <div
+              className="bg-slate-100 rounded-2xl sm:rounded-3xl w-full max-w-5xl h-[94vh] flex flex-col shadow-2xl overflow-hidden border border-slate-300 animate-in zoom-in-95 duration-200"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* HEADER & PENGATURAN CEPAT SURAT BAST */}
+              <div className="px-4 sm:px-6 py-3.5 bg-white border-b border-slate-200 shrink-0 space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 flex items-center justify-center text-sm shrink-0">
+                      <FontAwesomeIcon icon={faPrint} />
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="text-xs sm:text-sm font-black text-slate-900 truncate">
+                        Pratinjau Cetak Berita Acara Serah Terima Barang (BAST)
+                      </h3>
+                      <p className="text-[11px] text-slate-500 truncate">
+                        Ditandatangani oleh Pihak Penyerah (Pengurus Barang / Kepala Sekolah) &amp; Penerima ({bastSecondPartyName || "Guru/Pegawai"})
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Aksi Cetak & Tombol Close di Pojok Kanan Atas */}
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={handlePrintBastDocument}
+                      className="h-8 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-xs transition active:scale-95 cursor-pointer"
+                    >
+                      <FontAwesomeIcon icon={faPrint} />
+                      <span>Cetak Surat BAST</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setBastItem(null)}
+                      title="Tutup Modal"
+                      className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center transition cursor-pointer shrink-0"
+                    >
+                      <FontAwesomeIcon icon={faXmark} />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Baris Kontrol Pengaturan Surat BAST */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-slate-100 text-[11px]">
+                  {/* Pilih Penyerah: Pengurus Barang vs Kepala Sekolah */}
+                  <div>
+                    <label className="block font-bold text-slate-600 mb-0.5">Pihak Yang Menyerahkan</label>
+                    <select
+                      value={bastFirstPartyRole}
+                      onChange={(e) => handleChangeFirstPartyRole(e.target.value as "coordinator" | "headmaster")}
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 font-bold text-slate-800 outline-none focus:border-teal-500 cursor-pointer"
+                    >
+                      <option value="coordinator">Pengurus Barang / Koordinator Sarpras</option>
+                      <option value="headmaster">Kepala Sekolah</option>
+                    </select>
+                  </div>
+
+                  {/* Nomor Surat BAST */}
+                  <div>
+                    <label className="block font-bold text-slate-600 mb-0.5">Nomor Surat BAST</label>
+                    <input
+                      type="text"
+                      value={bastNumber}
+                      onChange={(e) => setBastNumber(e.target.value)}
+                      placeholder="Nomor BAST"
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-mono text-slate-800 outline-none focus:border-teal-500"
+                    />
+                  </div>
+
+                  {/* Tanggal Surat */}
+                  <div>
+                    <label className="block font-bold text-slate-600 mb-0.5">Tanggal Serah Terima</label>
+                    <input
+                      type="date"
+                      value={bastDate}
+                      onChange={(e) => setBastDate(e.target.value)}
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-800 outline-none focus:border-teal-500 cursor-pointer"
+                    />
+                  </div>
+                </div>
+
+                {/* Opsi Tambahan: Gabungkan semua aset pemegang yang sama & Scan TTD */}
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-slate-600">
+                  <div className="flex flex-wrap items-center gap-4">
+                    <label className="inline-flex items-center gap-1.5 cursor-pointer select-none font-semibold">
+                      <input
+                        type="checkbox"
+                        checked={bastIncludeSignature}
+                        onChange={(e) => setBastIncludeSignature(e.target.checked)}
+                        className="w-3.5 h-3.5 text-teal-600 rounded border-slate-300"
+                      />
+                      <span>Sertakan Scan TTD Penyerah (jika tersedia)</span>
+                    </label>
+
+                    {items.filter(
+                      (i) => (i.holder_name || "").toLowerCase() === (bastItem.holder_name || "").toLowerCase()
+                    ).length > 1 && (
+                      <label className="inline-flex items-center gap-1.5 cursor-pointer select-none font-semibold text-teal-700 bg-teal-50 px-2.5 py-0.5 rounded-lg border border-teal-200">
+                        <input
+                          type="checkbox"
+                          checked={bastIncludeAllHolderItems}
+                          onChange={(e) => setBastIncludeAllHolderItems(e.target.checked)}
+                          className="w-3.5 h-3.5 text-teal-600 rounded border-slate-300"
+                        />
+                        <span>
+                          Gabungkan semua aset yang dipegang oleh {bastItem.holder_name} (
+                          {
+                            items.filter(
+                              (i) =>
+                                (i.holder_name || "").toLowerCase() ===
+                                (bastItem.holder_name || "").toLowerCase()
+                            ).length
+                          }{" "}
+                          barang)
+                        </span>
+                      </label>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* AREA PREVIEW KERTAS A4 PORTRAIT */}
+              <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-slate-200/70 flex justify-center">
+                {(() => {
+                  const { dayName, fullDate } = getBastDateDetails(bastDate);
+                  const letterheadUrl =
+                    settings?.letterhead_image ||
+                    "/static/uploads/school_letterhead_1791255670_0bd00d.png";
+                  const firstPartyNameDisplay =
+                    bastFirstPartyRole === "coordinator"
+                      ? settings?.sarpras_coordinator_name || ""
+                      : settings?.headmaster_name || "";
+                  const firstPartyNipDisplay =
+                    bastFirstPartyRole === "coordinator"
+                      ? settings?.sarpras_coordinator_nip || "-"
+                      : settings?.headmaster_nip || "-";
+                  const firstPartyPositionDisplay =
+                    bastFirstPartyRole === "coordinator"
+                      ? settings?.sarpras_coordinator_position || "Pengurus Barang / Koordinator Sarpras"
+                      : `Kepala ${settings?.school_name || "Sekolah"}`;
+                  const firstPartyPhoneDisplay =
+                    bastFirstPartyRole === "coordinator"
+                      ? settings?.sarpras_coordinator_phone || ""
+                      : "";
+                  const firstPartySkDisplay =
+                    bastFirstPartyRole === "coordinator"
+                      ? settings?.sarpras_coordinator_sk || ""
+                      : "";
+                  const firstPartySigUrl =
+                    bastFirstPartyRole === "headmaster"
+                      ? settings?.headmaster_signature || "/static/uploads/headmaster_sig_1791257072_4fd983.png"
+                      : settings?.sarpras_coordinator_signature || "";
+
+                  return (
+                    <div className="w-full max-w-[794px] min-w-[680px] bg-white rounded-xl shadow-md border border-slate-300 p-8 sm:p-12 text-slate-950 my-auto">
+                      <div
+                        id="bast-printable-document"
+                        style={{ fontFamily: '"Times New Roman", Times, serif' }}
+                        className="w-full text-[12pt] leading-relaxed text-black"
+                      >
+                        {/* 1. KOP SURAT RESMI SEKOLAH */}
+                        {letterheadUrl ? (
+                          <div className="w-full mb-4 flex justify-center">
+                            <img
+                              src={letterheadUrl}
+                              alt="Kop Surat Sekolah"
+                              className="w-full h-auto max-h-36 object-contain"
+                            />
+                          </div>
+                        ) : (
+                          <div className="text-center pb-3 border-b-4 border-double border-black mb-5">
+                            <p className="text-sm font-bold uppercase tracking-wider">
+                              PEMERINTAH PROVINSI BALI
+                            </p>
+                            <p className="text-sm font-bold uppercase tracking-wider">
+                              DINAS PENDIDIKAN KEPEMUDAAN DAN OLAHRAGA
+                            </p>
+                            <h1 className="text-lg font-black uppercase mt-0.5">
+                              {settings?.school_name || "SMA NEGERI 4 SINGARAJA"}
+                            </h1>
+                            <p className="text-xs mt-0.5">
+                              {settings?.school_address || "Jalan Melati, Kelurahan Banjar Jawa, Singaraja"}
+                            </p>
+                          </div>
+                        )}
+
+                        {/* 2. JUDUL SURAT BERITA ACARA */}
+                        <div className="text-center my-4">
+                          <h2 className="text-[13pt] font-bold uppercase underline underline-offset-4 tracking-wide">
+                            BERITA ACARA SERAH TERIMA BARANG INVENTARIS SEKOLAH
+                          </h2>
+                          <p className="text-[11pt] font-semibold mt-1">
+                            Nomor: {bastNumber || "................................................."}
+                          </p>
+                        </div>
+
+                        {/* 3. PARAGRAF PEMBUKA */}
+                        <p className="text-[11.5pt] text-justify mb-3">
+                          Pada hari ini, <strong>{dayName}</strong>, tanggal <strong>{fullDate}</strong>, bertempat di{" "}
+                          <strong>{settings?.school_name || "SMA Negeri 4 Singaraja"}</strong>, kami yang bertanda tangan di bawah ini:
+                        </p>
+
+                        {/* 4. IDENTITAS PIHAK PERTAMA & PIHAK KEDUA */}
+                        <div className="space-y-3 mb-4 text-[11.5pt] pl-2">
+                          {/* Pihak Pertama */}
+                          <div>
+                            <table className="w-full text-[11.5pt]">
+                              <tbody>
+                                <tr>
+                                  <td className="w-6 align-top font-bold">I.</td>
+                                  <td className="w-36 align-top">Nama</td>
+                                  <td className="w-4 align-top">:</td>
+                                  <td className="font-bold">{firstPartyNameDisplay || "................................................."}</td>
+                                </tr>
+                                <tr>
+                                  <td />
+                                  <td className="align-top">NIP</td>
+                                  <td className="align-top">:</td>
+                                  <td>{firstPartyNipDisplay || "-"}</td>
+                                </tr>
+                                <tr>
+                                  <td />
+                                  <td className="align-top">Jabatan</td>
+                                  <td className="align-top">:</td>
+                                  <td>{firstPartyPositionDisplay}</td>
+                                </tr>
+                                {firstPartySkDisplay && (
+                                  <tr>
+                                    <td />
+                                    <td className="align-top">Nomor SK</td>
+                                    <td className="align-top">:</td>
+                                    <td>{firstPartySkDisplay}</td>
+                                  </tr>
+                                )}
+                                {firstPartyPhoneDisplay && (
+                                  <tr>
+                                    <td />
+                                    <td className="align-top">No. Telp / HP</td>
+                                    <td className="align-top">:</td>
+                                    <td>{firstPartyPhoneDisplay}</td>
+                                  </tr>
+                                )}
+                                <tr>
+                                  <td />
+                                  <td colSpan={3} className="pt-1 text-justify">
+                                    Selanjutnya dalam Berita Acara ini disebut sebagai{" "}
+                                    <strong>PIHAK PERTAMA (Yang Menyerahkan)</strong>.
+                                  </td>
+                                </tr>
+                              </tbody>
+                            </table>
+                          </div>
+
+                          {/* Pihak Kedua */}
+                          <div>
+                            <table className="w-full text-[11.5pt]">
+                              <tbody>
+                                <tr>
+                                  <td className="w-6 align-top font-bold">II.</td>
+                                  <td className="w-36 align-top">Nama</td>
+                                  <td className="w-4 align-top">:</td>
+                                  <td className="font-bold">{bastSecondPartyName || "................................................."}</td>
+                                </tr>
+                                <tr>
+                                  <td />
+                                  <td className="align-top">NIP</td>
+                                  <td className="align-top">:</td>
+                                  <td>{bastSecondPartyNip || "-"}</td>
+                                </tr>
+                                <tr>
+                                  <td />
+                                  <td className="align-top">Jabatan / Unit</td>
+                                  <td className="align-top">:</td>
+                                  <td>{bastSecondPartyPosition}</td>
+                                </tr>
+                                {bastItem.holder_contact && (
+                                  <tr>
+                                    <td />
+                                    <td className="align-top">No. Telp / HP</td>
+                                    <td className="align-top">:</td>
+                                    <td>{bastItem.holder_contact}</td>
+                                  </tr>
+                                )}
+                                <tr>
+                                  <td />
+                                  <td colSpan={3} className="pt-1 text-justify">
+                                    Selanjutnya dalam Berita Acara ini disebut sebagai{" "}
+                                    <strong>PIHAK KEDUA (Yang Menerima)</strong>.
+                                  </td>
+                                </tr>
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+
+                        {/* 5. PERNYATAAN SERAH TERIMA & TABEL RINCIAN BARANG */}
+                        <p className="text-[11.5pt] text-justify mb-2.5">
+                          <strong>PIHAK PERTAMA</strong> telah menyerahkan kepada <strong>PIHAK KEDUA</strong>, dan{" "}
+                          <strong>PIHAK KEDUA</strong> telah menerima dari <strong>PIHAK PERTAMA</strong> berupa barang inventaris milik sekolah (Aset Bergerak) dengan rincian sebagai berikut:
+                        </p>
+
+                        <div className="my-3">
+                          <table className="w-full border-collapse border border-black text-[10.5pt]">
+                            <thead>
+                              <tr className="bg-slate-100 text-center font-bold">
+                                <th className="border border-black py-1.5 px-2 w-10">No</th>
+                                <th className="border border-black py-1.5 px-2.5 w-32">Kode Barang</th>
+                                <th className="border border-black py-1.5 px-2.5">Nama Barang / Aset</th>
+                                <th className="border border-black py-1.5 px-2.5">Merk / Tipe / No. Seri</th>
+                                <th className="border border-black py-1.5 px-2 w-16">Tahun</th>
+                                <th className="border border-black py-1.5 px-2 w-20">Jumlah</th>
+                                <th className="border border-black py-1.5 px-2 w-24">Kondisi</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {bastItemsList.map((rowIt, idx) => (
+                                <tr key={rowIt.id}>
+                                  <td className="border border-black py-1.5 px-2 text-center">{idx + 1}</td>
+                                  <td className="border border-black py-1.5 px-2.5 font-mono text-[10pt] font-semibold">
+                                    {rowIt.item_code}
+                                  </td>
+                                  <td className="border border-black py-1.5 px-2.5 font-bold">
+                                    {rowIt.name}
+                                  </td>
+                                  <td className="border border-black py-1.5 px-2.5">
+                                    {rowIt.brand_type || "-"}
+                                    {rowIt.serial_number ? ` (S/N: ${rowIt.serial_number})` : ""}
+                                  </td>
+                                  <td className="border border-black py-1.5 px-2 text-center">
+                                    {rowIt.acquisition_year || "-"}
+                                  </td>
+                                  <td className="border border-black py-1.5 px-2 text-center font-bold">
+                                    {rowIt.quantity} {rowIt.unit || "Unit"}
+                                  </td>
+                                  <td className="border border-black py-1.5 px-2 text-center font-semibold">
+                                    {rowIt.condition || "Baik"}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+
+                        {/* 6. KETENTUAN & TANGGUNG JAWAB */}
+                        <div className="text-[11pt] text-justify space-y-1.5 my-3">
+                          <p>Dengan ditandatanganinya Berita Acara Serah Terima ini, maka berlaku ketentuan sebagai berikut:</p>
+                          <ol className="list-decimal pl-5 space-y-1">
+                            <li>
+                              Barang inventaris tersebut di atas digunakan untuk menunjang pelaksanaan tugas kedinasan dan kegiatan pembelajaran di{" "}
+                              <strong>{settings?.school_name || "sekolah"}</strong>.
+                            </li>
+                            <li>
+                              <strong>PIHAK KEDUA</strong> bertanggung jawab penuh atas pemeliharaan, penggunaan, keamanan, dan keutuhan barang selama berada dalam penguasaannya.
+                            </li>
+                            <li>
+                              Apabila terjadi kerusakan, kehilangan, atau ketika <strong>PIHAK KEDUA</strong> mengalami mutasi tugas / purna tugas, maka barang wajib dilaporkan dan dikembalikan kepada sekolah melalui <strong>PIHAK PERTAMA</strong>.
+                            </li>
+                          </ol>
+                        </div>
+
+                        <p className="text-[11.5pt] text-justify mb-6">
+                          Demikian Berita Acara Serah Terima Barang ini dibuat dengan sebenarnya dalam rangkap 2 (dua) untuk dapat dipergunakan sebagaimana mestinya.
+                        </p>
+
+                        {/* 7. BLOK TANDA TANGAN DUA BELAH PIHAK */}
+                        <div className="grid grid-cols-2 gap-8 text-[11.5pt] pt-2">
+                          {/* KIRI: PIHAK KEDUA (YANG MENERIMA - GURU/PEGAWAI) */}
+                          <div className="flex flex-col items-center justify-between min-h-[145px] text-center">
+                            <div>
+                              <p className="leading-snug">&nbsp;</p>
+                              <p className="font-bold uppercase">PIHAK KEDUA</p>
+                              <p className="text-[11pt]">Yang Menerima,</p>
+                            </div>
+
+                            <div className="h-[2.1cm] w-full" />
+
+                            <div>
+                              <p className="font-bold underline whitespace-nowrap">
+                                {bastSecondPartyName || "( ..................................................... )"}
+                              </p>
+                              <p className="text-[10.5pt] mt-0.5">
+                                NIP. {bastSecondPartyNip && bastSecondPartyNip !== "-" ? bastSecondPartyNip : "...................................................."}
+                              </p>
+                            </div>
+                          </div>
+
+                          {/* KANAN: PIHAK PERTAMA (YANG MENYERAHKAN - PENGURUS BARANG / KEPALA SEKOLAH) */}
+                          <div className="relative flex flex-col items-center justify-between min-h-[145px] text-center">
+                            <div className="z-10 relative">
+                              <p className="leading-snug">Singaraja, {fullDate}</p>
+                              <p className="font-bold uppercase">PIHAK PERTAMA</p>
+                              <p className="text-[11pt]">
+                                Yang Menyerahkan ({bastFirstPartyRole === "headmaster" ? "Kepala Sekolah" : firstPartyPositionDisplay}),
+                              </p>
+                            </div>
+
+                            <div className="h-[2.1cm] w-full" />
+
+                            <div className="z-10 relative">
+                              <p className="font-bold underline whitespace-nowrap">
+                                {firstPartyNameDisplay || "( ..................................................... )"}
+                              </p>
+                              <p className="text-[10.5pt] mt-0.5">
+                                NIP. {firstPartyNipDisplay && firstPartyNipDisplay !== "-" ? firstPartyNipDisplay : "...................................................."}
+                              </p>
+                            </div>
+
+                            {/* SCAN TTD & CAP JIKA DICENTANG */}
+                            {bastIncludeSignature && firstPartySigUrl && (
+                              <img
+                                src={firstPartySigUrl}
+                                alt="TTD Pihak Pertama"
+                                style={{
+                                  height: "3.8cm",
+                                  width: "auto",
+                                  top: "28px",
+                                  left: "50%",
+                                  transform: "translateX(-60%)",
+                                  mixBlendMode: "multiply",
+                                }}
+                                className="absolute max-w-none object-contain pointer-events-none z-20 select-none"
+                              />
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
             </div>
           </div>

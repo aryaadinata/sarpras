@@ -15,7 +15,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="id">
-      <body className="antialiased text-slate-800 bg-slate-50 font-sans">
+      <body className="antialiased text-slate-800 bg-[#eaeaea] font-sans">
         <AuthProvider>
           <SarprasProvider>
             {children}

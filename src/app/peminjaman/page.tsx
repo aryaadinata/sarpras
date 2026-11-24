@@ -204,7 +204,7 @@ export default function PeminjamanPage() {
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs shadow-xs transition cursor-pointer"
           >
             <FontAwesomeIcon icon={faPlus} className="text-xs" />
-            <span>Catat Peminjaman Baru</span>
+            <span>Tambah</span>
           </button>
         </div>
 

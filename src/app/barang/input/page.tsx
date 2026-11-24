@@ -299,6 +299,7 @@ function InputBarangWizardContent() {
       });
     } finally {
       setIsCompressing(false);
+      e.target.value = "";
     }
   };
 
@@ -390,7 +391,7 @@ function InputBarangWizardContent() {
         qrDataUrl = await QRCode.toDataURL(scanUrl, {
           width: 320,
           margin: 2,
-          color: { dark: "#0f766e", light: "#ffffff" },
+          color: { dark: "#103057", light: "#ffffff" },
         });
       } catch {}
 
@@ -485,7 +486,7 @@ function InputBarangWizardContent() {
 
   return (
     <DashboardShell>
-      <div className="max-w-4xl mx-auto space-y-6">
+      <div className="w-full space-y-6">
         {/* Header Breadcrumb */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white rounded-2xl p-5 border border-slate-200/90 shadow-2xs">
           <div>
@@ -502,7 +503,7 @@ function InputBarangWizardContent() {
               <span>Proses Input Inventaris Barang per Ruangan</span>
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Alur multi-step terpandu: Pilih Ruangan &rarr; Input Detail & Foto &rarr; Konfirmasi & Cetak KIR
+              Alur multi-step terpandu: Pilih Ruangan &rarr; Input Detail & Foto &rarr; Konfirmasi & Stiker QR
             </p>
           </div>
 
@@ -598,7 +599,7 @@ function InputBarangWizardContent() {
               </div>
               <div className="min-w-0 text-center sm:text-left">
                 <span className="block text-[10px] uppercase font-bold text-slate-400">Langkah 3</span>
-                <span className="block text-xs font-bold truncate">Konfirmasi & Cetak KIR</span>
+                <span className="block text-xs font-bold truncate">Konfirmasi & Stiker QR</span>
               </div>
             </div>
           </div>
@@ -776,110 +777,7 @@ function InputBarangWizardContent() {
               </button>
             </div>
 
-            {/* SEKSI A: UPLOAD FOTO FISIK BARANG (AUTO-COMPRESS) */}
-            <div className="p-4 sm:p-5 rounded-2xl bg-slate-50/90 border border-slate-200 space-y-3">
-              <div className="flex items-center justify-between">
-                <label className="block font-bold text-slate-800 text-xs flex items-center gap-1.5">
-                  <FontAwesomeIcon icon={faCamera} className="text-teal-600" />
-                  <span>Foto Fisik Barang (Auto-Compress)</span>
-                </label>
-                <span className="text-[10px] text-teal-700 font-bold bg-teal-50 px-2.5 py-0.5 rounded-md border border-teal-200 shadow-2xs">
-                  Otomatis Kompres & Cepat Dimuat
-                </span>
-              </div>
-
-              {photoPreview ? (
-                <div className="flex flex-col sm:flex-row items-center gap-4 bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs">
-                  <div className="relative w-32 h-32 rounded-xl overflow-hidden border border-slate-200 shadow-2xs shrink-0 group">
-                    <img
-                      src={photoPreview}
-                      alt="Foto Barang"
-                      className="w-full h-full object-cover"
-                    />
-                    <div
-                      onClick={() => setLightboxUrl(photoPreview)}
-                      className="absolute inset-0 bg-black/40 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition cursor-pointer text-xs"
-                      title="Perbesar Foto"
-                    >
-                      <FontAwesomeIcon icon={faEye} />
-                    </div>
-                  </div>
-
-                  <div className="flex-1 space-y-2 text-xs text-slate-600 w-full">
-                    <p className="font-bold text-slate-900 flex items-center gap-1.5 text-emerald-600">
-                      <FontAwesomeIcon icon={faCircleCheck} />
-                      <span>Foto Berhasil Diunggah & Dikompresi</span>
-                    </p>
-
-                    {photoCompressionInfo && (
-                      <div className="p-2.5 rounded-xl bg-teal-50 text-[11px] text-teal-900 border border-teal-200/80 space-y-1">
-                        <div className="flex justify-between">
-                          <span>Ukuran Asli Kamera:</span>
-                          <strong className="text-slate-600">{formatBytes(photoCompressionInfo.originalSize)}</strong>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>Setelah Kompresi Otomatis:</span>
-                          <strong className="text-emerald-700">{formatBytes(photoCompressionInfo.compressedSize)}</strong>
-                        </div>
-                        <p className="text-[10px] text-emerald-700 font-bold pt-0.5">
-                          Hemat {photoCompressionInfo.savedPercent}% memori penyimpanan!
-                        </p>
-                      </div>
-                    )}
-
-                    <div className="flex items-center gap-2 pt-1">
-                      <button
-                        type="button"
-                        onClick={() => fileInputRef.current?.click()}
-                        className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer"
-                      >
-                        Ganti Foto
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleRemovePhoto}
-                        className="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold transition cursor-pointer"
-                      >
-                        Hapus Foto
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div
-                  onClick={() => fileInputRef.current?.click()}
-                  className="p-6 border-2 border-dashed border-slate-300 hover:border-teal-500 rounded-xl bg-white text-center cursor-pointer transition group"
-                >
-                  <input
-                    type="file"
-                    ref={fileInputRef}
-                    onChange={handlePhotoUpload}
-                    accept="image/*"
-                    className="hidden"
-                  />
-                  {isCompressing ? (
-                    <div className="py-2 text-teal-600 flex flex-col items-center">
-                      <FontAwesomeIcon icon={faSpinner} className="animate-spin text-2xl mb-1.5" />
-                      <span className="font-semibold text-xs">Sedang Mengompresi Foto Otomatis...</span>
-                    </div>
-                  ) : (
-                    <div className="flex flex-col items-center text-slate-500 group-hover:text-teal-600 transition">
-                      <div className="w-11 h-11 rounded-xl bg-slate-100 group-hover:bg-teal-50 flex items-center justify-center text-lg mb-2 transition">
-                        <FontAwesomeIcon icon={faCloudArrowUp} />
-                      </div>
-                      <p className="font-bold text-xs text-slate-700 group-hover:text-teal-700">
-                        Klik untuk Ambil dari Kamera HP atau Upload File Foto
-                      </p>
-                      <p className="text-[10px] text-slate-400 mt-0.5 max-w-sm">
-                        Foto otomatis dikompresi (max 1200px) sehingga hemat memori dan cepat saat discan QR code di pintu.
-                      </p>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* SEKSI B: IDENTITAS & RINCIAN BARANG */}
+            {/* SEKSI A: IDENTITAS & RINCIAN BARANG */}
             <div className="space-y-4">
               <h4 className="font-bold text-slate-800 text-xs uppercase tracking-wider pb-2 border-b border-slate-100">
                 Informasi Barang / Aset
@@ -1003,13 +901,22 @@ function InputBarangWizardContent() {
                 </div>
                 <div>
                   <label className="block font-bold text-slate-700 text-xs mb-1">Harga Satuan (Rp)</label>
-                  <input
-                    type="number"
-                    value={formData.price_per_unit}
-                    onChange={(e) => setFormData({ ...formData, price_per_unit: parseFloat(e.target.value) || 0 })}
-                    placeholder="0"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs outline-none font-mono"
-                  />
+                  <div className="relative">
+                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-xs pointer-events-none">
+                      Rp
+                    </span>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={formData.price_per_unit > 0 ? formData.price_per_unit.toLocaleString("id-ID") : ""}
+                      onChange={(e) => {
+                        const raw = e.target.value.replace(/\D/g, "");
+                        setFormData({ ...formData, price_per_unit: raw ? parseInt(raw, 10) : 0 });
+                      }}
+                      placeholder="0"
+                      className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-slate-200 text-xs outline-none font-mono font-bold text-slate-800 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500"
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -1052,6 +959,110 @@ function InputBarangWizardContent() {
                   className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs outline-none resize-none"
                 />
               </div>
+            </div>
+
+            {/* SEKSI B: UPLOAD FOTO FISIK BARANG (AUTO-COMPRESS) - DITARUH PALING AKHIR */}
+            <div className="p-4 sm:p-5 rounded-2xl bg-slate-50/90 border border-slate-200 space-y-3">
+              <div className="flex items-center justify-between">
+                <label className="block font-bold text-slate-800 text-xs flex items-center gap-1.5">
+                  <FontAwesomeIcon icon={faCamera} className="text-teal-600" />
+                  <span>Foto Fisik Barang (Auto-Compress)</span>
+                </label>
+                <span className="text-[10px] text-teal-700 font-bold bg-teal-50 px-2.5 py-0.5 rounded-md border border-teal-200 shadow-2xs">
+                  Auto Compress
+                </span>
+              </div>
+
+              {photoPreview ? (
+                <div className="flex flex-col sm:flex-row items-center gap-4 bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs">
+                  <div className="relative w-32 h-32 rounded-xl overflow-hidden border border-slate-200 shadow-2xs shrink-0 group">
+                    <img
+                      src={photoPreview}
+                      alt="Foto Barang"
+                      className="w-full h-full object-cover"
+                    />
+                    <div
+                      onClick={() => setLightboxUrl(photoPreview)}
+                      className="absolute inset-0 bg-black/40 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition cursor-pointer text-xs"
+                      title="Perbesar Foto"
+                    >
+                      <FontAwesomeIcon icon={faEye} />
+                    </div>
+                  </div>
+
+                  <div className="flex-1 space-y-2 text-xs text-slate-600 w-full">
+                    <p className="font-bold text-slate-900 flex items-center gap-1.5 text-emerald-600">
+                      <FontAwesomeIcon icon={faCircleCheck} />
+                      <span>Foto Berhasil Diunggah & Dikompresi</span>
+                    </p>
+
+                    {photoCompressionInfo && (
+                      <div className="p-2.5 rounded-xl bg-teal-50 text-[11px] text-teal-900 border border-teal-200/80 space-y-1">
+                        <div className="flex justify-between">
+                          <span>Ukuran Asli Kamera:</span>
+                          <strong className="text-slate-600">{formatBytes(photoCompressionInfo.originalSize)}</strong>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Setelah Kompresi Otomatis:</span>
+                          <strong className="text-emerald-700">{formatBytes(photoCompressionInfo.compressedSize)}</strong>
+                        </div>
+                        <p className="text-[10px] text-emerald-700 font-bold pt-0.5">
+                          Hemat {photoCompressionInfo.savedPercent}% memori penyimpanan!
+                        </p>
+                      </div>
+                    )}
+
+                    <div className="flex items-center gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer"
+                      >
+                        Ganti Foto
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleRemovePhoto}
+                        className="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold transition cursor-pointer"
+                      >
+                        Hapus Foto
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div
+                  onClick={() => fileInputRef.current?.click()}
+                  className="p-6 border-2 border-dashed border-slate-300 hover:border-teal-500 rounded-xl bg-white text-center cursor-pointer transition group"
+                >
+                  {isCompressing ? (
+                    <div className="py-2 text-teal-600 flex flex-col items-center">
+                      <FontAwesomeIcon icon={faSpinner} className="animate-spin text-2xl mb-1.5" />
+                      <span className="font-semibold text-xs">Sedang Mengompresi Foto Otomatis...</span>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col items-center text-slate-500 group-hover:text-teal-600 transition">
+                      <div className="w-11 h-11 rounded-xl bg-slate-100 group-hover:bg-teal-50 flex items-center justify-center text-lg mb-2 transition">
+                        <FontAwesomeIcon icon={faCloudArrowUp} />
+                      </div>
+                      <p className="font-bold text-xs text-slate-700 group-hover:text-teal-700">
+                        Klik untuk Ambil dari Kamera HP atau Upload File Foto
+                      </p>
+                      <p className="text-[10px] text-slate-400 mt-0.5 max-w-sm">
+                        Foto otomatis dikompresi (max 1200px) sehingga hemat memori dan cepat saat discan QR code di pintu.
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <input
+                type="file"
+                ref={fileInputRef}
+                onChange={handlePhotoUpload}
+                accept="image/*"
+                className="hidden"
+              />
             </div>
 
             {/* Tombol Aksi Step 2 */}
@@ -1140,7 +1151,21 @@ function InputBarangWizardContent() {
                   <span>&bull;</span>
                   <span>Jumlah: <strong className="text-slate-800">{savedResult.quantity} {savedResult.unit}</strong></span>
                   <span>&bull;</span>
-                  <span>Kondisi: <strong className="text-emerald-700">{savedResult.condition}</strong></span>
+                  <span>
+                    Kondisi:{" "}
+                    <strong
+                      className={
+                        savedResult.condition.toLowerCase().includes("berat")
+                          ? "text-rose-700 font-extrabold"
+                          : savedResult.condition.toLowerCase().includes("ringan") || savedResult.condition.toLowerCase().includes("sedang")
+                          ? "text-amber-700 font-extrabold"
+                          : "text-emerald-700 font-extrabold"
+                      }
+                    >
+                      {savedResult.condition.toLowerCase().includes("berat") ? "🔴 " : savedResult.condition.toLowerCase().includes("ringan") || savedResult.condition.toLowerCase().includes("sedang") ? "🟡 " : "🟢 "}
+                      {savedResult.condition}
+                    </strong>
+                  </span>
                 </div>
               </div>
 
@@ -1151,9 +1176,9 @@ function InputBarangWizardContent() {
                   <button
                     type="button"
                     onClick={downloadQrSticker}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 text-[10px] font-bold border border-teal-200 transition cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-[10px] font-bold transition cursor-pointer"
                   >
-                    <FontAwesomeIcon icon={faDownload} />
+                    <FontAwesomeIcon icon={faDownload} className="text-teal-400" />
                     <span>Stiker QR</span>
                   </button>
                 </div>
@@ -1161,7 +1186,7 @@ function InputBarangWizardContent() {
             </div>
 
             {/* Tombol Opsi Lanjutan */}
-            <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="pt-2 grid grid-cols-1 sm:grid-cols-3 gap-3">
               {/* Opsi 1: Input Barang Lain di Ruangan yang Sama */}
               <button
                 type="button"
@@ -1172,17 +1197,7 @@ function InputBarangWizardContent() {
                 <span>+ Input Barang Lain di Ruangan Ini</span>
               </button>
 
-              {/* Opsi 2: Cetak Dokumen KIR Ruangan Ini */}
-              <Link
-                href={`/ruangan/${selectedRoomId}/kir`}
-                target="_blank"
-                className="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-xs transition flex items-center justify-center gap-2 cursor-pointer active:scale-98"
-              >
-                <FontAwesomeIcon icon={faPrint} />
-                <span>Cetak Kartu Inventaris Ruang (KIR)</span>
-              </Link>
-
-              {/* Opsi 3: Ganti Ruangan Lain */}
+              {/* Opsi 2: Ganti Ruangan Lain */}
               <button
                 type="button"
                 onClick={handleChangeRoom}
@@ -1192,7 +1207,7 @@ function InputBarangWizardContent() {
                 <span>Pilih Ruangan Lain</span>
               </button>
 
-              {/* Opsi 4: Kembali ke Daftar Barang */}
+              {/* Opsi 3: Kembali ke Daftar Barang */}
               <Link
                 href="/barang"
                 className="w-full py-2.5 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs transition flex items-center justify-center gap-2 cursor-pointer"

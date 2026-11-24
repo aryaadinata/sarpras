@@ -17,9 +17,15 @@ import AppSwitcher from "@/components/AppSwitcher";
 
 interface NavbarProps {
   onToggleSidebar?: () => void;
+  isDesktopSidebarOpen?: boolean;
+  onToggleDesktopSidebar?: () => void;
 }
 
-export default function Navbar({ onToggleSidebar }: NavbarProps) {
+export default function Navbar({
+  onToggleSidebar,
+  isDesktopSidebarOpen = true,
+  onToggleDesktopSidebar,
+}: NavbarProps) {
   const { user, logout } = useAuth();
   const { settings } = useSarpras();
   const [currentDate, setCurrentDate] = useState<string>("");
@@ -54,27 +60,52 @@ export default function Navbar({ onToggleSidebar }: NavbarProps) {
   return (
     <header className="sticky top-0 z-30 flex items-center justify-between h-16 px-4 sm:px-6 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-2xs">
       <div className="flex items-center gap-3">
+        {/* Tombol Show/Hide Sidebar untuk Desktop (lg+) */}
+        {onToggleDesktopSidebar && (
+          <button
+            type="button"
+            onClick={onToggleDesktopSidebar}
+            className="hidden lg:flex w-9 h-9 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 hover:bg-teal-50 hover:border-teal-200 text-slate-600 hover:text-teal-700 transition-all shadow-2xs active:scale-95 cursor-pointer shrink-0"
+            title={isDesktopSidebarOpen ? "Sembunyikan Sidebar" : "Tampilkan Sidebar"}
+            aria-label={isDesktopSidebarOpen ? "Sembunyikan Sidebar" : "Tampilkan Sidebar"}
+          >
+            <FontAwesomeIcon icon={faBars} className="text-sm" />
+          </button>
+        )}
+
+        {/* Tombol Toggle Sidebar untuk Mobile (< lg) */}
         {onToggleSidebar && (
           <button
             type="button"
             onClick={onToggleSidebar}
-            className="p-2 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition lg:hidden cursor-pointer"
-            title="Menu Sidebar"
+            className="flex lg:hidden w-9 h-9 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 hover:bg-teal-50 hover:border-teal-200 text-slate-600 hover:text-teal-700 transition-all shadow-2xs active:scale-95 cursor-pointer shrink-0"
+            title="Buka / Tutup Menu Sidebar"
+            aria-label="Buka / Tutup Menu Sidebar"
           >
-            <FontAwesomeIcon icon={faBars} className="text-base" />
+            <FontAwesomeIcon icon={faBars} className="text-sm" />
           </button>
         )}
 
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-teal-600 text-white flex items-center justify-center text-sm shadow-xs">
-            <FontAwesomeIcon icon={faBoxesStacked} />
-          </div>
+          {settings?.logo_url ? (
+            <div className="w-9 h-9 rounded-xl bg-white border border-slate-200/90 p-1 flex items-center justify-center shadow-2xs shrink-0 overflow-hidden">
+              <img
+                src={settings.logo_url}
+                alt={settings?.app_name || "Logo Sistem"}
+                className="w-full h-full object-contain"
+              />
+            </div>
+          ) : (
+            <div className="w-8 h-8 rounded-xl bg-teal-600 text-white flex items-center justify-center text-sm shadow-xs shrink-0">
+              <FontAwesomeIcon icon={faBoxesStacked} />
+            </div>
+          )}
           <div>
             <h1 className="text-xs sm:text-sm font-bold text-slate-800 leading-tight">
               {settings?.app_name || "Sistem Informasi Sarana & Prasarana"}
             </h1>
             <p className="hidden sm:block text-[10px] text-slate-500">
-              {settings?.school_name || "Inventarisasi Aset & Kartu Inventaris Ruang (KIR)"}
+              {settings?.app_tagline || settings?.school_name || "Inventarisasi Aset & Kartu Inventaris Ruang (KIR)"}
             </p>
           </div>
         </div>

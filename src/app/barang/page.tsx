@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -28,6 +28,7 @@ import {
   faRotateRight,
   faEye,
   faPrint,
+  faListCheck,
 } from "@fortawesome/free-solid-svg-icons";
 import Swal from "sweetalert2";
 import QRCode from "qrcode";
@@ -108,6 +109,48 @@ function formatBytes(bytes: number, decimals = 1) {
   return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + " " + sizes[i];
 }
 
+// Helper: Penentuan Gaya Warna & Badge Visual Berdasarkan Kondisi Barang
+function getConditionStyle(conditionStr?: string) {
+  const cond = (conditionStr || "Baik").toLowerCase();
+  if (cond.includes("berat")) {
+    return {
+      label: "RUSAK BERAT",
+      shortLabel: "RB",
+      colorName: "rose",
+      badgeBg: "#fff1f2",     // rose-50
+      badgeBorder: "#f43f5e", // rose-500
+      badgeText: "#9f1239",   // rose-800
+      borderDashed: "#e11d48",// rose-600
+      accentBar: "#e11d48",
+      dotEmoji: "🔴",
+    };
+  }
+  if (cond.includes("ringan") || cond.includes("sedang")) {
+    return {
+      label: "RUSAK RINGAN",
+      shortLabel: "RR",
+      colorName: "amber",
+      badgeBg: "#fffbeb",     // amber-50
+      badgeBorder: "#f59e0b", // amber-500
+      badgeText: "#92400e",   // amber-800
+      borderDashed: "#d97706",// amber-600
+      accentBar: "#d97706",
+      dotEmoji: "🟡",
+    };
+  }
+  return {
+    label: "BAIK",
+    shortLabel: "B",
+    colorName: "emerald",
+    badgeBg: "#ecfdf5",     // emerald-50
+    badgeBorder: "#10b981", // emerald-500
+    badgeText: "#065f46",   // emerald-800
+    borderDashed: "#059669",// emerald-600
+    accentBar: "#059669",
+    dotEmoji: "🟢",
+  };
+}
+
 export default function BarangInventarisPage() {
   const searchParams = useSearchParams();
   const { settings } = useSarpras();
@@ -177,6 +220,14 @@ export default function BarangInventarisPage() {
   // Modal Label Stiker QR
   const [selectedQrItem, setSelectedQrItem] = useState<any | null>(null);
   const [itemQrDataUrl, setItemQrDataUrl] = useState<string>("");
+
+  // Modal Download / Cetak Semua QR Barang di Satu Ruangan (A4)
+  const [isBulkItemQrOpen, setIsBulkItemQrOpen] = useState(false);
+  const [bulkItemQrMap, setBulkItemQrMap] = useState<Record<number, string>>({});
+  const [bulkItemLoading, setBulkItemLoading] = useState(false);
+  const [downloadingItemA4, setDownloadingItemA4] = useState(false);
+  const [itemsPerA4, setItemsPerA4] = useState<number>(9); // 9 (3x3) default, 12 (3x4), atau 6 (2x3)
+  const [bulkPrintMode, setBulkPrintMode] = useState<"item" | "unit">("item"); // 'item' = 1 per jenis barang, 'unit' = per unit fisik (sesuai Qty)
 
   const fetchItems = async () => {
     try {
@@ -269,7 +320,7 @@ export default function BarangInventarisPage() {
         icon: "info",
         title: "Pilih Ruangan Terlebih Dahulu",
         text: "Silakan pilih salah satu ruangan pada dropdown di atas tabel sebelum menambahkan inventaris barang.",
-        confirmButtonColor: "#0d9488",
+        confirmButtonColor: "#103057",
         confirmButtonText: "Paham",
       });
       return;
@@ -382,6 +433,7 @@ export default function BarangInventarisPage() {
       });
     } finally {
       setIsCompressing(false);
+      e.target.value = "";
     }
   };
 
@@ -544,17 +596,164 @@ export default function BarangInventarisPage() {
     });
   };
 
+  // Helper: Render Stiker QR Barang Lengkap (termasuk Nama Barang, Ruangan & Warna Kondisi) ke Canvas PNG
+  const renderItemStickerToDataUrl = async (it: any): Promise<string> => {
+    const baseUrl = settings?.qr_base_url || window.location.origin || "http://localhost:3003";
+    const scanUrl = `${baseUrl}/scan/item/${it.qr_code_hash || it.item_code}`;
+    const rawQrDataUrl = await QRCode.toDataURL(scanUrl, {
+      width: 420,
+      margin: 1,
+      color: { dark: "#103057", light: "#ffffff" },
+    });
+
+    const canvas = document.createElement("canvas");
+    const width = 560;
+    const height = 720;
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return rawQrDataUrl;
+
+    const style = getConditionStyle(it.condition);
+
+    // Background Putih
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, width, height);
+
+    // Border Luar Putus-putus Sesuai Warna Kondisi (Hijau = Baik, Kuning = Rusak Ringan, Merah = Rusak Berat)
+    ctx.strokeStyle = style.borderDashed;
+    ctx.lineWidth = 5;
+    ctx.setLineDash([14, 8]);
+    ctx.strokeRect(14, 14, width - 28, height - 28);
+    ctx.setLineDash([]);
+
+    // Header Top Accent Ribbon Sesuai Warna Kondisi
+    ctx.fillStyle = style.accentBar;
+    ctx.fillRect(16, 16, width - 32, 8);
+
+    // Header Sekolah
+    ctx.fillStyle = "#103057";
+    ctx.textAlign = "center";
+    ctx.font = "bold 20px Arial, sans-serif";
+    const schoolName = (settings?.school_name || "INVENTARIS SEKOLAH").toUpperCase();
+    ctx.fillText(schoolName, width / 2, 54, width - 60);
+
+    // Sub-header Ruangan
+    const roomLabel = (it.room_name || activeFilterRoom?.room_name || "ASET SARPRAS").toUpperCase();
+    ctx.fillStyle = "#64748b";
+    ctx.font = "bold 14px Arial, sans-serif";
+    ctx.fillText(`RUANG: ${roomLabel}`, width / 2, 78, width - 60);
+
+    // Garis Pemisah Header
+    ctx.strokeStyle = "#e2e8f0";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(40, 94);
+    ctx.lineTo(width - 40, 94);
+    ctx.stroke();
+
+    // Nama Barang (Menonjol di Atas QR)
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "900 24px Arial, sans-serif";
+    const itemName = (it.name || "BARANG INVENTARIS").toUpperCase();
+    if (itemName.length > 26) {
+      const words = itemName.split(" ");
+      let line1 = "";
+      let line2 = "";
+      for (const w of words) {
+        if ((line1 + " " + w).trim().length <= 24) {
+          line1 = (line1 + " " + w).trim();
+        } else {
+          line2 = (line2 + " " + w).trim();
+        }
+      }
+      ctx.fillText(line1, width / 2, 130, width - 50);
+      ctx.fillText(line2.slice(0, 28), width / 2, 158, width - 50);
+    } else {
+      ctx.fillText(itemName, width / 2, 145, width - 50);
+    }
+
+    // Gambar QR Code di Tengah
+    const qrImg = new Image();
+    await new Promise<void>((resolve, reject) => {
+      qrImg.onload = () => resolve();
+      qrImg.onerror = (err) => reject(err);
+      qrImg.src = rawQrDataUrl;
+    });
+    const qrSize = 310;
+    const qrX = (width - qrSize) / 2;
+    const qrY = 175;
+    ctx.drawImage(qrImg, qrX, qrY, qrSize, qrSize);
+
+    // Badge Kode Barang
+    const pillW = Math.min(width - 70, Math.max(260, String(it.item_code || "").length * 16 + 44));
+    const pillH = 40;
+    const pillX = (width - pillW) / 2;
+    const pillY = 502;
+    ctx.fillStyle = "#F0F8FD";
+    ctx.strokeStyle = "#B9DFF6";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(pillX, pillY, pillW, pillH, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#103057";
+    ctx.font = "bold 20px 'Courier New', monospace";
+    ctx.fillText(it.item_code || "-", width / 2, pillY + 27, pillW - 20);
+
+    // Info Merk & Spesifikasi / Penomoran Fisik
+    ctx.fillStyle = "#334155";
+    ctx.font = "bold 15px Arial, sans-serif";
+    const unitText = it.unitIndex
+      ? `Unit Fisik #${it.unitIndex} dari ${it.totalQty}`
+      : `${it.quantity || 1} ${it.unit || "Unit"}`;
+    const specText = `${it.brand_type || it.category_name || "Aset Sekolah"} • ${unitText}`;
+    ctx.fillText(specText, width / 2, 562, width - 60);
+
+    // KOTAK BADGE KONDISI MENONJOL (Visual Color Coded)
+    const condBadgeW = width - 80;
+    const condBadgeH = 42;
+    const condBadgeX = 40;
+    const condBadgeY = 584;
+
+    ctx.fillStyle = style.badgeBg;
+    ctx.strokeStyle = style.badgeBorder;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(condBadgeX, condBadgeY, condBadgeW, condBadgeH, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = style.badgeText;
+    ctx.font = "900 16px Arial, sans-serif";
+    const condFullText = `${style.dotEmoji} KONDISI: ${style.label}`;
+    ctx.fillText(condFullText, width / 2, condBadgeY + 27, condBadgeW - 20);
+
+    // Info Tahun & Sumber Dana
+    ctx.fillStyle = "#64748b";
+    ctx.font = "13px Arial, sans-serif";
+    ctx.fillText(
+      `Thn ${it.acquisition_year || "-"} • Sumber: ${it.source_fund || "Dana BOS"}`,
+      width / 2,
+      652,
+      width - 60
+    );
+
+    // Footer Petunjuk Scan
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "italic 12px Arial, sans-serif";
+    ctx.fillText("Scan QR untuk melihat riwayat & detail aset digital", width / 2, 684, width - 60);
+
+    return canvas.toDataURL("image/png");
+  };
+
   const handleShowItemQr = async (it: any) => {
     setSelectedQrItem(it);
+    setItemQrDataUrl("");
     try {
-      const baseUrl = settings?.qr_base_url || "http://localhost:3003";
-      const scanUrl = `${baseUrl}/scan/item/${it.qr_code_hash || it.item_code}`;
-      const dataUrl = await QRCode.toDataURL(scanUrl, {
-        width: 280,
-        margin: 2,
-        color: { dark: "#0f766e", light: "#ffffff" },
-      });
-      setItemQrDataUrl(dataUrl);
+      const stickerUrl = await renderItemStickerToDataUrl(it);
+      setItemQrDataUrl(stickerUrl);
     } catch (e) {
       console.error("Gagal generate QR barang:", e);
     }
@@ -562,10 +761,510 @@ export default function BarangInventarisPage() {
 
   const downloadItemQr = () => {
     if (!itemQrDataUrl || !selectedQrItem) return;
+    const safeName = (selectedQrItem.name || "BARANG")
+      .replace(/[^a-zA-Z0-9_-]/g, "_")
+      .replace(/_+/g, "_");
+    const safeCode = (selectedQrItem.item_code || "KODE").replace(/\//g, "-");
     const link = document.createElement("a");
     link.href = itemQrDataUrl;
-    link.download = `STIKER_${selectedQrItem.item_code.replace(/\//g, "-")}.png`;
+    link.download = `QR_BARANG_${safeCode}_${safeName}.png`;
     link.click();
+  };
+
+  // Buka Modal Semua QR Barang di Ruangan (Ukuran Kertas A4)
+  const handleOpenBulkItemQr = async () => {
+    if (!selectedRoom || !activeFilterRoom) {
+      Swal.fire({
+        icon: "info",
+        title: "Pilih Ruangan",
+        text: "Silakan pilih ruangan terlebih dahulu.",
+      });
+      return;
+    }
+    if (items.length === 0) {
+      Swal.fire({
+        icon: "info",
+        title: "Belum Ada Barang",
+        text: `Belum ada data barang di ruangan ${activeFilterRoom.room_name} untuk dibuatkan QR Code.`,
+      });
+      return;
+    }
+    setIsBulkItemQrOpen(true);
+    setBulkItemLoading(true);
+    try {
+      const baseUrl = settings?.qr_base_url || window.location.origin || "http://localhost:3003";
+      const map: Record<number, string> = {};
+      for (const it of items) {
+        const scanUrl = `${baseUrl}/scan/item/${it.qr_code_hash || it.item_code}`;
+        map[it.id] = await QRCode.toDataURL(scanUrl, {
+          width: 300,
+          margin: 1,
+          color: { dark: "#103057", light: "#ffffff" },
+        });
+      }
+      setBulkItemQrMap(map);
+    } catch (e) {
+      console.error("Gagal membuat QR massal barang:", e);
+    } finally {
+      setBulkItemLoading(false);
+    }
+  };
+
+  // List barang yang akan dicetak (sesuai mode: 1 per item atau digandakan per unit fisik)
+  const printableItems = useMemo(() => {
+    if (bulkPrintMode === "item") {
+      return items.map((it) => ({
+        ...it,
+        uniqueKey: `item_${it.id}`,
+        unitIndex: null,
+        totalQty: it.quantity || 1,
+      }));
+    }
+
+    const expanded: any[] = [];
+    items.forEach((it) => {
+      const qty = Math.max(1, Number(it.quantity) || 1);
+      for (let u = 1; u <= qty; u++) {
+        expanded.push({
+          ...it,
+          uniqueKey: `item_${it.id}_unit_${u}`,
+          unitIndex: u,
+          totalQty: qty,
+        });
+      }
+    });
+    return expanded;
+  }, [items, bulkPrintMode]);
+
+  // Kelompokkan daftar barang menjadi per halaman A4
+  const chunkedItemPages: any[][] = [];
+  for (let i = 0; i < printableItems.length; i += itemsPerA4) {
+    chunkedItemPages.push(printableItems.slice(i, i + itemsPerA4));
+  }
+
+  // Download Lembar A4 sebagai File Gambar PNG Resolusi Tinggi (Siap Cetak Kertas A4)
+  const handleDownloadAllItemA4Images = async () => {
+    if (chunkedItemPages.length === 0 || !activeFilterRoom) return;
+    setDownloadingItemA4(true);
+    try {
+      const a4Width = 2480;
+      const a4Height = 3508;
+      const cols = 3;
+      const rows = itemsPerA4 === 12 ? 4 : itemsPerA4 === 6 ? 2 : 3;
+      const actualCols = itemsPerA4 === 6 ? 2 : cols;
+      const actualRows = itemsPerA4 === 6 ? 3 : rows;
+
+      const marginX = 90;
+      const marginY = 120;
+      const headerH = 110;
+      const gapX = 36;
+      const gapY = 36;
+
+      const usableW = a4Width - marginX * 2;
+      const usableH = a4Height - marginY * 2 - headerH;
+      const cellW = Math.floor((usableW - gapX * (actualCols - 1)) / actualCols);
+      const cellH = Math.floor((usableH - gapY * (actualRows - 1)) / actualRows);
+
+      const schoolName = (settings?.school_name || "INVENTARIS SEKOLAH").toUpperCase();
+      const roomTitle = `${activeFilterRoom.room_name} (${activeFilterRoom.room_code})`.toUpperCase();
+
+      for (let pageIdx = 0; pageIdx < chunkedItemPages.length; pageIdx++) {
+        const pageItems = chunkedItemPages[pageIdx];
+        const canvas = document.createElement("canvas");
+        canvas.width = a4Width;
+        canvas.height = a4Height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) continue;
+
+        // Background Kertas A4 Putih Bersih
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, a4Width, a4Height);
+
+        // Header Lembar A4
+        ctx.fillStyle = "#0f172a";
+        ctx.textAlign = "left";
+        ctx.font = "bold 34px Arial, sans-serif";
+        ctx.fillText(
+          `LEMBAR STIKER QR BARANG RUANGAN: ${roomTitle} - ${schoolName}`,
+          marginX,
+          marginY + 36,
+          usableW - 420
+        );
+
+        ctx.fillStyle = "#64748b";
+        ctx.font = "24px Arial, sans-serif";
+        const modeDesc = bulkPrintMode === "unit" ? `(Dicetak Per Unit Fisik: Total ${printableItems.length} Stiker)` : `(1 Stiker / Jenis Aset: Total ${printableItems.length} Stiker)`;
+        ctx.fillText(
+          `Halaman ${pageIdx + 1} dari ${chunkedItemPages.length} • Kertas A4 (210 × 297 mm) • ${modeDesc}`,
+          marginX,
+          marginY + 76
+        );
+
+        // Garis Header
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(marginX, marginY + 95);
+        ctx.lineTo(a4Width - marginX, marginY + 95);
+        ctx.stroke();
+
+        // Gambar setiap kartu QR Barang dalam grid
+        for (let idx = 0; idx < pageItems.length; idx++) {
+          const it = pageItems[idx];
+          const col = idx % actualCols;
+          const row = Math.floor(idx / actualCols);
+          const x = marginX + col * (cellW + gapX);
+          const y = marginY + headerH + row * (cellH + gapY);
+
+          const style = getConditionStyle(it.condition);
+
+          // Kotak Potong Putus-putus Berwarna Sesuai Kondisi
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(x, y, cellW, cellH);
+          ctx.strokeStyle = style.borderDashed;
+          ctx.lineWidth = 5;
+          ctx.setLineDash([16, 10]);
+          ctx.strokeRect(x, y, cellW, cellH);
+          ctx.setLineDash([]);
+
+          // Top Accent Color Ribbon
+          ctx.fillStyle = style.accentBar;
+          ctx.fillRect(x + 3, y + 3, cellW - 6, 8);
+
+          ctx.textAlign = "center";
+          const centerX = x + cellW / 2;
+
+          // Nama Sekolah
+          ctx.fillStyle = "#103057";
+          ctx.font = "bold 22px Arial, sans-serif";
+          ctx.fillText(schoolName, centerX, y + 46, cellW - 40);
+
+          // Sub-label Ruangan
+          ctx.fillStyle = "#64748b";
+          ctx.font = "bold 16px Arial, sans-serif";
+          ctx.fillText(
+            `RUANG: ${activeFilterRoom.room_name.toUpperCase()}`,
+            centerX,
+            y + 72,
+            cellW - 40
+          );
+
+          // Garis Pembatas Kecil
+          ctx.strokeStyle = "#e2e8f0";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(x + 30, y + 88);
+          ctx.lineTo(x + cellW - 30, y + 88);
+          ctx.stroke();
+
+          // Nama Barang
+          ctx.fillStyle = "#0f172a";
+          ctx.font = "900 26px Arial, sans-serif";
+          const iName = (it.name || "BARANG").toUpperCase();
+          ctx.fillText(iName, centerX, y + 126, cellW - 40);
+
+          // Gambar QR Code
+          const qrSrc = bulkItemQrMap[it.id];
+          const qrSize = Math.min(cellW - 120, cellH - 330);
+          const qrX = centerX - qrSize / 2;
+          const qrY = y + 144;
+
+          if (qrSrc) {
+            const img = new Image();
+            await new Promise<void>((res) => {
+              img.onload = () => res();
+              img.onerror = () => res();
+              img.src = qrSrc;
+            });
+            ctx.drawImage(img, qrX, qrY, qrSize, qrSize);
+          }
+
+          // Kode Barang
+          const codeY = qrY + qrSize + (itemsPerA4 === 12 ? 28 : 34);
+          ctx.fillStyle = "#103057";
+          ctx.font = itemsPerA4 === 12 ? "bold 20px 'Courier New', monospace" : "bold 24px 'Courier New', monospace";
+          ctx.fillText(it.item_code || "-", centerX, codeY, cellW - 40);
+
+          // Merk & Jumlah Unit / Info Penomoran Unit Fisik
+          ctx.fillStyle = "#334155";
+          ctx.font = itemsPerA4 === 12 ? "bold 15px Arial, sans-serif" : "bold 18px Arial, sans-serif";
+          const unitLabel = it.unitIndex
+            ? `Unit Fisik #${it.unitIndex} dari ${it.totalQty}`
+            : `${it.quantity || 1} ${it.unit || "Unit"}`;
+          ctx.fillText(
+            `${it.brand_type || it.category_name || "Aset"} • ${unitLabel}`,
+            centerX,
+            codeY + (itemsPerA4 === 12 ? 24 : 30),
+            cellW - 40
+          );
+
+          // KOTAK BADGE KONDISI MENONJOL PADA CANVAS A4
+          const bHeight = itemsPerA4 === 12 ? 32 : 38;
+          const bWidth = cellW - 48;
+          const bX = centerX - bWidth / 2;
+          const bY = codeY + (itemsPerA4 === 12 ? 34 : 42);
+
+          ctx.fillStyle = style.badgeBg;
+          ctx.strokeStyle = style.badgeBorder;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.roundRect(bX, bY, bWidth, bHeight, 6);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = style.badgeText;
+          ctx.font = itemsPerA4 === 12 ? "900 14px Arial, sans-serif" : "900 16px Arial, sans-serif";
+          const condBadgeText = it.unitIndex
+            ? `${style.dotEmoji} ${style.label} (UNIT #${it.unitIndex}/${it.totalQty})`
+            : `${style.dotEmoji} KONDISI: ${style.label}`;
+          ctx.fillText(condBadgeText, centerX, bY + (itemsPerA4 === 12 ? 22 : 26), bWidth - 16);
+        }
+
+        const dataUrl = canvas.toDataURL("image/png");
+        const safeRoom = activeFilterRoom.room_name
+          .replace(/[^a-zA-Z0-9_-]/g, "_")
+          .replace(/_+/g, "_");
+        const link = document.createElement("a");
+        link.href = dataUrl;
+        link.download = `QR_BARANG_${safeRoom}_${bulkPrintMode === 'unit' ? 'PER_UNIT_' : ''}A4_Hal_${pageIdx + 1}.png`;
+        link.click();
+
+        await new Promise((r) => setTimeout(r, 250));
+      }
+    } catch (e) {
+      console.error("Gagal mengunduh lembar A4 QR Barang:", e);
+    } finally {
+      setDownloadingItemA4(false);
+    }
+  };
+
+  // Cetak Semua Lembar A4 QR Barang di Ruangan
+  const handlePrintAllItemA4 = () => {
+    if (!activeFilterRoom) return;
+    const cols = itemsPerA4 === 6 ? 2 : 3;
+    const rows = itemsPerA4 === 12 ? 4 : itemsPerA4 === 6 ? 3 : 3;
+    const schoolName = (settings?.school_name || "INVENTARIS SEKOLAH").toUpperCase();
+    const roomTitle = `${activeFilterRoom.room_name} (${activeFilterRoom.room_code})`;
+
+    const pagesHtml = chunkedItemPages
+      .map((pageItems, pageIdx) => {
+        const cardsHtml = pageItems
+          .map((it) => {
+            const qrSrc = bulkItemQrMap[it.id] || "";
+            const style = getConditionStyle(it.condition);
+            const unitBadge = it.unitIndex
+              ? `<span class="unit-pill">UNIT #${it.unitIndex}/${it.totalQty}</span>`
+              : `<strong>${it.quantity || 1} ${it.unit || "Unit"}</strong>`;
+            return `
+              <div class="qr-card" style="border: 2px dashed ${style.borderDashed};">
+                <div class="top-bar" style="background: ${style.accentBar};"></div>
+                <div class="card-header">
+                  <div class="school-name">${schoolName}</div>
+                  <div class="school-sub">INVENTARIS • ${activeFilterRoom.room_name.toUpperCase()}</div>
+                </div>
+                <div class="item-name">${it.name || "-"}</div>
+                <div class="qr-wrap">
+                  <img src="${qrSrc}" alt="${it.name}" />
+                </div>
+                <div class="item-code">${it.item_code || "-"}</div>
+                <div class="item-meta">${it.brand_type || it.category_name || "Aset Sekolah"} • ${unitBadge}</div>
+                <div class="item-cond-badge" style="background: ${style.badgeBg}; border: 1.5px solid ${style.badgeBorder}; color: ${style.badgeText};">
+                  ${style.dotEmoji} KONDISI: ${style.label} ${it.unitIndex ? `(#${it.unitIndex}/${it.totalQty})` : ''}
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+
+        return `
+          <div class="a4-page">
+            <div class="page-header">
+              <div>
+                <strong>STIKER QR CODE BARANG RUANGAN: ${roomTitle.toUpperCase()}</strong> — ${schoolName}
+              </div>
+              <div>Halaman ${pageIdx + 1} / ${chunkedItemPages.length} (${printableItems.length} Stiker • ${bulkPrintMode === 'unit' ? 'Mode Unit Fisik' : 'Mode Jenis Aset'})</div>
+            </div>
+            <div class="qr-grid">
+              ${cardsHtml}
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+
+    const printWindow = window.open("", "_blank", "width=950,height=800");
+    if (!printWindow) return;
+    printWindow.document.write(`
+      <html>
+        <head>
+          <title>Cetak Semua QR Code Barang - ${roomTitle}</title>
+          <style>
+            @page {
+              size: A4 portrait;
+              margin: 7mm;
+            }
+            * {
+              box-sizing: border-box;
+              -webkit-print-color-adjust: exact;
+              print-color-adjust: exact;
+            }
+            body {
+              margin: 0;
+              padding: 0;
+              font-family: Arial, Helvetica, sans-serif;
+              background: #fff;
+              color: #0f172a;
+            }
+            .a4-page {
+              width: 196mm;
+              height: 282mm;
+              margin: 0 auto;
+              display: flex;
+              flex-direction: column;
+              page-break-after: always;
+              break-after: page;
+            }
+            .a4-page:last-child {
+              page-break-after: auto;
+              break-after: auto;
+            }
+            .page-header {
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              font-size: 9pt;
+              color: #475569;
+              border-bottom: 1px solid #cbd5e1;
+              padding-bottom: 2mm;
+              margin-bottom: 3mm;
+            }
+            .qr-grid {
+              flex: 1;
+              display: grid;
+              grid-template-columns: repeat(${cols}, 1fr);
+              grid-template-rows: repeat(${rows}, 1fr);
+              gap: 3.5mm;
+            }
+            .qr-card {
+              border-radius: 8px;
+              padding: 2.2mm 2.8mm;
+              display: flex;
+              flex-direction: column;
+              align-items: center;
+              justify-content: space-between;
+              text-align: center;
+              background: #ffffff;
+              overflow: hidden;
+              position: relative;
+            }
+            .top-bar {
+              width: 100%;
+              height: 2mm;
+              margin-top: -2.2mm;
+              margin-bottom: 1.2mm;
+            }
+            .card-header {
+              width: 100%;
+              border-bottom: 1px solid #e2e8f0;
+              padding-bottom: 1.2mm;
+            }
+            .school-name {
+              font-size: 7.5pt;
+              font-weight: 800;
+              color: #103057;
+              text-transform: uppercase;
+              white-space: nowrap;
+              overflow: hidden;
+              text-overflow: ellipsis;
+            }
+            .school-sub {
+              font-size: 6.5pt;
+              font-weight: 700;
+              color: #64748b;
+              white-space: nowrap;
+              overflow: hidden;
+              text-overflow: ellipsis;
+            }
+            .item-name {
+              font-size: ${itemsPerA4 === 12 ? "8pt" : "9.5pt"};
+              font-weight: 900;
+              color: #0f172a;
+              text-transform: uppercase;
+              line-height: 1.15;
+              max-height: 2.3em;
+              overflow: hidden;
+              margin-top: 1mm;
+            }
+            .qr-wrap {
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              margin: 1mm 0;
+            }
+            .qr-wrap img {
+              width: ${itemsPerA4 === 12 ? "28mm" : itemsPerA4 === 6 ? "44mm" : "35mm"};
+              height: ${itemsPerA4 === 12 ? "28mm" : itemsPerA4 === 6 ? "44mm" : "35mm"};
+              object-fit: contain;
+            }
+            .item-code {
+              font-family: "Courier New", monospace;
+              font-size: 7pt;
+              font-weight: 800;
+              color: #103057;
+              background: #F0F8FD;
+              border: 1px solid #B9DFF6;
+              padding: 0.6mm 2mm;
+              border-radius: 4px;
+              max-width: 100%;
+              white-space: nowrap;
+              overflow: hidden;
+              text-overflow: ellipsis;
+            }
+            .item-meta {
+              font-size: 6.8pt;
+              color: #334155;
+              white-space: nowrap;
+              overflow: hidden;
+              text-overflow: ellipsis;
+              max-width: 100%;
+            }
+            .unit-pill {
+              background: #f1f5f9;
+              color: #0f172a;
+              padding: 0.3mm 1.5mm;
+              border-radius: 3px;
+              font-weight: 800;
+              font-family: monospace;
+              border: 0.5px solid #cbd5e1;
+            }
+            .item-cond-badge {
+              font-size: 6.5pt;
+              font-weight: 900;
+              padding: 0.8mm 2mm;
+              border-radius: 4px;
+              margin-top: 0.8mm;
+              text-transform: uppercase;
+              letter-spacing: 0.2px;
+              display: inline-block;
+              width: 95%;
+              box-sizing: border-box;
+            }
+          </style>
+        </head>
+        <body>
+          ${pagesHtml}
+          <script>
+            window.onload = function() {
+              setTimeout(function() {
+                window.print();
+                window.close();
+              }, 350);
+            };
+          </script>
+        </body>
+      </html>
+    `);
+    printWindow.document.close();
   };
 
   // Objek Ruangan yang sedang dipilih di Modal
@@ -651,24 +1350,28 @@ export default function BarangInventarisPage() {
               ))}
             </select>
 
-            {/* MUNCULKAN TOMBOL TAMBAH BARANG & CETAK KIR JIKA RUANGAN SUDAH DIPILIH */}
+            {/* MUNCULKAN TOMBOL TAMBAH BARANG & DOWNLOAD SEMUA QR (A4) JIKA RUANGAN SUDAH DIPILIH */}
             {selectedRoom && activeFilterRoom && (
               <>
                 <button
                   type="button"
                   onClick={() => handleOpenCreate(selectedRoom)}
                   className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs shadow-xs transition cursor-pointer active:scale-95 whitespace-nowrap shrink-0 animate-in fade-in"
+                  title="Tambah Barang di Ruangan Ini"
                 >
                   <FontAwesomeIcon icon={faPlus} className="text-xs" />
                 </button>
 
-                <Link
-                  href={`/ruangan/${activeFilterRoom.id}/kir`}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow-2xs transition active:scale-95 whitespace-nowrap shrink-0 animate-in fade-in"
-                  title="Buka Kartu Inventaris Ruang"
-                >
-                  <FontAwesomeIcon icon={faPrint} />
-                </Link>
+                {items.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={handleOpenBulkItemQr}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs shadow-2xs transition active:scale-95 whitespace-nowrap shrink-0 animate-in fade-in cursor-pointer"
+                    title="Download & Cetak Semua QR Barang di Ruangan Ini (Ukuran A4)"
+                  >
+                    <FontAwesomeIcon icon={faQrcode} className="text-teal-400" />
+                  </button>
+                )}
               </>
             )}
           </div>
@@ -844,10 +1547,10 @@ export default function BarangInventarisPage() {
                           <button
                             type="button"
                             onClick={() => handleShowItemQr(it)}
-                            className="w-7 h-7 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-700 transition flex items-center justify-center cursor-pointer shadow-2xs"
+                            className="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-900 text-white transition flex items-center justify-center cursor-pointer shadow-2xs"
                             title="Lihat & Download Stiker QR Barang"
                           >
-                            <FontAwesomeIcon icon={faQrcode} className="text-xs" />
+                            <FontAwesomeIcon icon={faQrcode} className="text-xs text-teal-400" />
                           </button>
                           <button
                             type="button"
@@ -1053,13 +1756,22 @@ export default function BarangInventarisPage() {
                         </div>
                         <div>
                           <label className="block font-bold text-slate-700 mb-1">Harga Satuan (Rp)</label>
-                          <input
-                            type="number"
-                            value={formData.price_per_unit}
-                            onChange={(e) => setFormData({ ...formData, price_per_unit: parseFloat(e.target.value) || 0 })}
-                            placeholder="0"
-                            className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs outline-none font-mono"
-                          />
+                          <div className="relative">
+                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-xs pointer-events-none">
+                              Rp
+                            </span>
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              value={formData.price_per_unit > 0 ? formData.price_per_unit.toLocaleString("id-ID") : ""}
+                              onChange={(e) => {
+                                const raw = e.target.value.replace(/\D/g, "");
+                                setFormData({ ...formData, price_per_unit: raw ? parseInt(raw, 10) : 0 });
+                              }}
+                              placeholder="0"
+                              className="w-full pl-8 pr-3 py-2.5 rounded-xl border border-slate-200 text-xs outline-none font-mono font-bold text-slate-800 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500"
+                            />
+                          </div>
                         </div>
                       </div>
 
@@ -1112,7 +1824,7 @@ export default function BarangInventarisPage() {
                             <span>Foto Fisik Barang (Auto-Compress)</span>
                           </label>
                           <span className="text-[10px] text-teal-700 font-semibold bg-teal-50 px-2 py-0.5 rounded-md border border-teal-200">
-                            Kompres Otomatis via Canvas
+                            Auto Compress
                           </span>
                         </div>
 
@@ -1177,13 +1889,6 @@ export default function BarangInventarisPage() {
                             onClick={() => fileInputRef.current?.click()}
                             className="p-5 border-2 border-dashed border-slate-300 hover:border-teal-500 rounded-xl bg-white text-center cursor-pointer transition group"
                           >
-                            <input
-                              type="file"
-                              ref={fileInputRef}
-                              onChange={handlePhotoUpload}
-                              accept="image/*"
-                              className="hidden"
-                            />
                             {isCompressing ? (
                               <div className="py-2 text-teal-600 flex flex-col items-center">
                                 <FontAwesomeIcon icon={faSpinner} className="animate-spin text-2xl mb-1.5" />
@@ -1204,6 +1909,14 @@ export default function BarangInventarisPage() {
                             )}
                           </div>
                         )}
+
+                        <input
+                          type="file"
+                          ref={fileInputRef}
+                          onChange={handlePhotoUpload}
+                          accept="image/*"
+                          className="hidden"
+                        />
                       </div>
                 </div>
 
@@ -1354,51 +2067,313 @@ export default function BarangInventarisPage() {
         )}
 
         {/* ========================================================================= */}
-        {/* MODAL STIKER QR CODE BARANG */}
+        {/* MODAL STIKER QR CODE BARANG (SATUAN: HANYA DOWNLOAD) */}
         {/* ========================================================================= */}
-        {selectedQrItem && itemQrDataUrl && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-            <div className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 text-center animate-in fade-in zoom-in-95">
-              <div className="flex justify-end">
-                <button type="button" onClick={() => setSelectedQrItem(null)} className="p-1 rounded-lg text-slate-400 hover:text-slate-700">
+        {selectedQrItem && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in">
+            <div className="bg-white rounded-3xl max-w-sm w-full shadow-2xl border border-slate-200 overflow-hidden animate-in zoom-in-95">
+              {/* Header Modal Konsisten dengan Tombol Close di Pojok Kanan Atas */}
+              <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/80">
+                <div className="flex items-center gap-2 text-left min-w-0">
+                  <div className="w-8 h-8 rounded-lg bg-teal-50 text-teal-600 border border-teal-100 flex items-center justify-center shrink-0">
+                    <FontAwesomeIcon icon={faQrcode} />
+                  </div>
+                  <div className="min-w-0">
+                    <h4 className="text-xs font-bold text-slate-900 truncate">Stiker QR Barang</h4>
+                    <p className="text-[10px] text-slate-500 truncate">
+                      {selectedQrItem.name} ({selectedQrItem.item_code})
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedQrItem(null)}
+                  title="Tutup Modal"
+                  className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center transition cursor-pointer shrink-0 ml-2"
+                >
                   <FontAwesomeIcon icon={faXmark} />
                 </button>
               </div>
 
-              {/* Preview Stiker Fisik Barang */}
-              <div className="p-4 rounded-2xl bg-white border-2 border-dashed border-teal-400 shadow-xs mt-1 text-slate-900">
-                <div className="pb-1 border-b border-slate-200">
-                  <p className="text-[10px] font-extrabold uppercase text-teal-800">
-                    {settings?.school_name || "INVENTARIS SEKOLAH"}
-                  </p>
-                  <p className="text-[9px] text-slate-500">Aset Sarana & Prasarana</p>
+              <div className="p-5 sm:p-6 text-center space-y-4">
+                <div className="flex justify-center">
+                  {itemQrDataUrl ? (
+                    <img
+                      src={itemQrDataUrl}
+                      alt={`Stiker QR ${selectedQrItem.name}`}
+                      className="w-full max-w-[270px] rounded-2xl shadow-sm border border-slate-200 object-contain"
+                    />
+                  ) : (
+                    <div className="w-[250px] h-[310px] rounded-2xl border border-slate-200 flex flex-col items-center justify-center gap-2 text-slate-400 text-xs">
+                      <div className="w-6 h-6 border-2 border-teal-500 border-t-transparent rounded-full animate-spin" />
+                      <span>Menyiapkan stiker QR...</span>
+                    </div>
+                  )}
                 </div>
 
-                <div className="my-2.5 flex justify-center">
-                  <img src={itemQrDataUrl} alt="QR Code Barang" className="w-40 h-40 object-contain" />
-                </div>
-
-                <p className="font-mono text-xs font-black text-slate-900">{selectedQrItem.item_code}</p>
-                <p className="text-xs font-bold text-slate-800 mt-0.5 line-clamp-1">{selectedQrItem.name}</p>
-                <p className="text-[10px] text-slate-500">{selectedQrItem.brand_type || "Aset Resmi"}</p>
-              </div>
-
-              <div className="flex gap-2.5 mt-4">
                 <button
                   type="button"
                   onClick={downloadItemQr}
-                  className="flex-1 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs shadow-xs transition flex items-center justify-center gap-1.5"
+                  disabled={!itemQrDataUrl}
+                  className="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 disabled:opacity-50"
                 >
                   <FontAwesomeIcon icon={faDownload} />
-                  <span>Download Stiker</span>
+                  <span>Download Stiker QR</span>
                 </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ========================================================================= */}
+        {/* MODAL DOWNLOAD & CETAK SEMUA QR CODE BARANG RUANGAN (UKURAN KERTAS A4) */}
+        {/* ========================================================================= */}
+        {isBulkItemQrOpen && activeFilterRoom && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/70 backdrop-blur-xs animate-in fade-in">
+            <div className="bg-slate-100 rounded-3xl max-w-5xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-300 overflow-hidden">
+              {/* Header & Toolbar Kontrol dengan Tombol Close Selalu di Pojok Kanan Atas */}
+              <div className="px-5 py-3.5 bg-white border-b border-slate-200 flex items-start lg:items-center justify-between gap-3 shrink-0">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 flex-1 min-w-0">
+                  <div className="min-w-0">
+                    <h3 className="text-sm sm:text-base font-black text-slate-900 flex items-center gap-2">
+                      <FontAwesomeIcon icon={faQrcode} className="text-teal-600 shrink-0" />
+                      <span className="truncate">
+                        Download & Cetak QR Barang — {activeFilterRoom.room_name} (Kertas A4)
+                      </span>
+                    </h3>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Total <strong>{printableItems.length} stiker QR</strong>{" "}
+                      {bulkPrintMode === "unit" ? `(dari ${items.length} jenis aset, diperbanyak sesuai unit fisik)` : `(1 stiker per baris aset)`} di{" "}
+                      <strong>{activeFilterRoom.room_name} ({activeFilterRoom.room_code})</strong> &bull; Disusun menjadi{" "}
+                      <strong>{chunkedItemPages.length} lembar A4</strong>
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {/* Toggle Mode Cetak: 1 per Jenis Aset vs Sesuai Unit Fisik (Qty) */}
+                    <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-bold">
+                      <button
+                        type="button"
+                        onClick={() => setBulkPrintMode("item")}
+                        className={`px-2.5 py-1 rounded-lg transition cursor-pointer flex items-center gap-1.5 ${
+                          bulkPrintMode === "item"
+                            ? "bg-white text-teal-800 shadow-2xs font-extrabold"
+                            : "text-slate-500 hover:text-slate-800"
+                        }`}
+                        title="Cetak 1 stiker per baris pencatatan aset di ruangan"
+                      >
+                        <FontAwesomeIcon icon={faBoxesStacked} className="text-xs" />
+                        <span>1 per Aset ({items.length})</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setBulkPrintMode("unit")}
+                        className={`px-2.5 py-1 rounded-lg transition cursor-pointer flex items-center gap-1.5 ${
+                          bulkPrintMode === "unit"
+                            ? "bg-teal-600 text-white shadow-2xs font-extrabold"
+                            : "text-slate-500 hover:text-slate-800"
+                        }`}
+                        title="Perbanyak stiker sesuai total unit fisik (Qty) tiap meja/barang"
+                      >
+                        <FontAwesomeIcon icon={faListCheck} className="text-xs" />
+                        <span>
+                          Sesuai Qty ({items.reduce((acc, curr) => acc + (Number(curr.quantity) || 1), 0)} Stiker)
+                        </span>
+                      </button>
+                    </div>
+
+                    {/* Pilihan Kepadatan per Kertas A4 */}
+                    <div className="flex items-center gap-1.5 bg-slate-100 px-2 py-1 rounded-xl border border-slate-200 text-xs">
+                      <span className="text-slate-500 font-semibold text-[11px]">Isi:</span>
+                      <select
+                        value={itemsPerA4}
+                        onChange={(e) => setItemsPerA4(Number(e.target.value))}
+                        className="bg-white font-bold text-slate-800 px-1.5 py-0.5 rounded-lg border border-slate-200 outline-none cursor-pointer text-xs"
+                      >
+                        <option value={9}>9 / A4 (Grid 3×3)</option>
+                        <option value={12}>12 / A4 (Grid 3×4)</option>
+                        <option value={6}>6 / A4 (Grid 2×3)</option>
+                      </select>
+                    </div>
+
+                    {/* Tombol Download Gambar A4 PNG */}
+                    <button
+                      type="button"
+                      onClick={handleDownloadAllItemA4Images}
+                      disabled={bulkItemLoading || downloadingItemA4}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs shadow-xs transition cursor-pointer disabled:opacity-50"
+                    >
+                      <FontAwesomeIcon icon={faDownload} />
+                      <span>
+                        {downloadingItemA4
+                          ? "Mengunduh..."
+                          : `Download Lembar (${chunkedItemPages.length} PNG)`}
+                      </span>
+                    </button>
+
+                    {/* Tombol Cetak / Save PDF A4 */}
+                    <button
+                      type="button"
+                      onClick={handlePrintAllItemA4}
+                      disabled={bulkItemLoading}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs shadow-xs transition cursor-pointer disabled:opacity-50"
+                    >
+                      <FontAwesomeIcon icon={faPrint} />
+                      <span>Cetak / PDF (A4)</span>
+                    </button>
+                  </div>
+                </div>
+
                 <button
                   type="button"
-                  onClick={() => setSelectedQrItem(null)}
-                  className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-semibold text-xs hover:bg-slate-50 transition"
+                  onClick={() => setIsBulkItemQrOpen(false)}
+                  title="Tutup Modal"
+                  className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center transition cursor-pointer shrink-0"
                 >
-                  Tutup
+                  <FontAwesomeIcon icon={faXmark} />
                 </button>
+              </div>
+
+              {/* Baris Legend Visual Pembeda Warna Kondisi */}
+              <div className="bg-slate-50 border-b border-slate-200 px-5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-bold text-slate-600 text-[11px]">
+                  Pembeda Warna Stiker Kondisi:
+                </span>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-300 font-bold text-[11px]">
+                    🟢 Baik ({printableItems.filter(it => !it.condition?.toLowerCase().includes("ringan") && !it.condition?.toLowerCase().includes("berat")).length} stiker)
+                  </span>
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-300 font-bold text-[11px]">
+                    🟡 Rusak Ringan ({printableItems.filter(it => it.condition?.toLowerCase().includes("ringan") || it.condition?.toLowerCase().includes("sedang")).length} stiker)
+                  </span>
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-800 border border-rose-300 font-bold text-[11px]">
+                    🔴 Rusak Berat ({printableItems.filter(it => it.condition?.toLowerCase().includes("berat")).length} stiker)
+                  </span>
+                </div>
+              </div>
+
+              {/* Area Preview Lembar Kertas A4 */}
+              <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
+                {bulkItemLoading ? (
+                  <div className="bg-white rounded-2xl p-12 text-center border border-slate-200">
+                    <div className="w-8 h-8 border-3 border-teal-500 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+                    <p className="text-xs font-bold text-slate-700">
+                      Menyusun {printableItems.length} QR Code Barang ke Lembar A4...
+                    </p>
+                  </div>
+                ) : (
+                  chunkedItemPages.map((pageItems, pageIdx) => (
+                    <div
+                      key={pageIdx}
+                      className="bg-white mx-auto rounded-xl shadow-md border border-slate-300 p-5 sm:p-7 max-w-[794px]"
+                    >
+                      {/* Header Lembar A4 */}
+                      <div className="flex items-center justify-between border-b border-slate-200 pb-2.5 mb-4 text-[11px] text-slate-500">
+                        <span className="font-bold text-slate-800 uppercase">
+                          Lembar Stiker QR Barang Ruangan: {activeFilterRoom.room_name} ({activeFilterRoom.room_code}) —{" "}
+                          {settings?.school_name || "Inventaris Sekolah"}
+                        </span>
+                        <span className="font-semibold bg-teal-50 text-teal-700 px-2.5 py-0.5 rounded-full border border-teal-200">
+                          Kertas A4 • Halaman {pageIdx + 1} / {chunkedItemPages.length}
+                        </span>
+                      </div>
+
+                      {/* Grid Stiker Barang */}
+                      <div
+                        className={`grid gap-3.5 ${
+                          itemsPerA4 === 6
+                            ? "grid-cols-1 sm:grid-cols-2"
+                            : "grid-cols-1 sm:grid-cols-2 md:grid-cols-3"
+                        }`}
+                      >
+                        {pageItems.map((it) => {
+                          const style = getConditionStyle(it.condition);
+                          return (
+                            <div
+                              key={it.uniqueKey || it.id}
+                              style={{ borderColor: style.borderDashed }}
+                              className="border-2 border-dashed rounded-xl p-3 flex flex-col items-center text-center justify-between bg-white relative overflow-hidden shadow-2xs"
+                            >
+                              {/* Top Accent Ribbon Sesuai Warna Kondisi */}
+                              <div
+                                style={{ backgroundColor: style.accentBar }}
+                                className="absolute top-0 left-0 right-0 h-1.5"
+                              />
+
+                              <div className="w-full border-b border-slate-100 pb-1.5 pt-1">
+                                <p className="text-[10px] font-extrabold uppercase text-teal-800 truncate">
+                                  {settings?.school_name || "INVENTARIS SEKOLAH"}
+                                </p>
+                                <p className="text-[9px] text-slate-400 font-bold uppercase tracking-wider truncate">
+                                  INVENTARIS • {activeFilterRoom.room_name}
+                                </p>
+                              </div>
+
+                              {/* Nama Barang Menonjol */}
+                              <h5 className="text-xs font-black text-slate-900 uppercase mt-2 line-clamp-2 leading-tight">
+                                {it.name}
+                              </h5>
+
+                              {/* Gambar QR */}
+                              <div className="my-2 flex justify-center">
+                                {bulkItemQrMap[it.id] && (
+                                  <img
+                                    src={bulkItemQrMap[it.id]}
+                                    alt={it.name}
+                                    className={`${
+                                      itemsPerA4 === 12
+                                        ? "w-24 h-24"
+                                        : itemsPerA4 === 6
+                                        ? "w-36 h-36"
+                                        : "w-28 h-28"
+                                    } object-contain`}
+                                  />
+                                )}
+                              </div>
+
+                              {/* Kode Barang & Detail */}
+                              <div className="w-full space-y-1">
+                                <span className="inline-block font-mono text-[10px] font-black text-teal-800 bg-teal-50 px-2 py-0.5 rounded border border-teal-200 max-w-full truncate">
+                                  {it.item_code}
+                                </span>
+                                <p className="text-[10px] font-semibold text-slate-600 truncate">
+                                  {it.brand_type || it.category_name || "Aset Sekolah"} •{" "}
+                                  {it.unitIndex ? (
+                                    <strong className="text-slate-800 font-bold">
+                                      Unit #{it.unitIndex} dari {it.totalQty}
+                                    </strong>
+                                  ) : (
+                                    <strong>
+                                      {it.quantity || 1} {it.unit || "Unit"}
+                                    </strong>
+                                  )}
+                                </p>
+                                
+                                {/* BADGE KONDISI BERWARNA MENONJOL */}
+                                <div
+                                  style={{
+                                    backgroundColor: style.badgeBg,
+                                    borderColor: style.badgeBorder,
+                                    color: style.badgeText,
+                                  }}
+                                  className="w-full py-1 px-2 rounded-lg border text-[10px] font-black tracking-wide uppercase flex items-center justify-center gap-1 shadow-2xs mt-1"
+                                >
+                                  <span>{style.dotEmoji}</span>
+                                  <span>KONDISI: {style.label}</span>
+                                  {it.unitIndex && (
+                                    <span className="font-mono ml-0.5 font-bold">
+                                      (#{it.unitIndex}/{it.totalQty})
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))
+                )}
               </div>
             </div>
           </div>
