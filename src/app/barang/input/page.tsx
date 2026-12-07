@@ -31,6 +31,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import Swal from "sweetalert2";
 import QRCode from "qrcode";
+import { resolveQrBaseUrl } from "@/lib/qrUrl";
 import DashboardShell from "@/components/DashboardShell";
 import { useSarpras } from "@/context/SarprasContext";
 
@@ -386,7 +387,7 @@ function InputBarangWizardContent() {
       // Generate QR Code untuk Stiker Fisik Barang
       let qrDataUrl = "";
       try {
-        const baseUrl = settings?.qr_base_url || "http://localhost:3003";
+        const baseUrl = resolveQrBaseUrl(settings?.qr_base_url);
         const scanUrl = `${baseUrl}/scan/item/${json.qr_code_hash || json.item_code}`;
         qrDataUrl = await QRCode.toDataURL(scanUrl, {
           width: 320,

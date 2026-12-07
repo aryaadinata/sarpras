@@ -43,6 +43,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import Swal from "sweetalert2";
 import DashboardShell from "@/components/DashboardShell";
+import { resolveQrBaseUrl } from "@/lib/qrUrl";
 import { useAuth } from "@/context/AuthContext";
 import {
   useSarpras,
@@ -1695,7 +1696,7 @@ export default function PengaturanSarprasPage() {
                     Contoh Tautan QR Pintu Ruangan:
                   </span>
                   <div className="p-3 bg-teal-50/60 border border-teal-200 rounded-xl font-mono text-[11px] text-teal-900 break-all">
-                    {formData.qr_base_url || "http://localhost:3003"}/scan/room/R-LAB-KOM1
+                    {resolveQrBaseUrl(formData.qr_base_url)}/scan/room/R-LAB-KOM1
                   </div>
                 </div>
 

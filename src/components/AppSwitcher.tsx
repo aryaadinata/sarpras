@@ -318,28 +318,38 @@ export default function AppSwitcher({ currentApp = "sarpras" }: AppSwitcherProps
     }
   };
 
-  // Filter modul berdasarkan role dan assignment PKL:
+  // Filter modul secara otomatis berdasarkan accessible_modules dari backend & allowed_modules pada token:
   const isModuleVisible = (appId: string) => {
-    if (appId === "cbt") return true;
     if (appId === "pkl" && schoolType !== "SMK") {
       return false;
     }
     if (accessibleModules.length > 0) {
       return accessibleModules.includes(appId);
     }
-    const role = getUserRoleFromToken();
+    const payload = getTokenPayload();
+    const role = (payload?.role || "").toLowerCase();
+    const username = (payload?.username || payload?.identifier || "").toLowerCase();
+    const isSuper = role === "superadmin" || username === "administrator" || username === "admin";
+    if (isSuper) {
+      return appId === "pkl" ? schoolType === "SMK" : true;
+    }
     if (role === "teacher" || role === "guru") {
       if (appId === "siak" || appId === "perpustakaan" || appId === "cbt") return true;
       if (appId === "pkl") return schoolType === "SMK" && isPklMentor;
+      if (Array.isArray(payload?.allowed_modules)) {
+        return payload.allowed_modules.includes(appId);
+      }
       return false;
     }
     if (role === "student" || role === "siswa") {
-      if (appId === "siak" || appId === "keuangan" || appId === "perpustakaan" || appId === "cbt") return true;
+      if (appId === "siak" || appId === "keuangan" || appId === "perpustakaan") return true;
       if (appId === "pkl") return schoolType === "SMK" && isPklStudent;
       return false;
     }
-    if (appId === "pkl") return schoolType === "SMK";
-    return true;
+    if (Array.isArray(payload?.allowed_modules) && payload.allowed_modules.length > 0) {
+      return payload.allowed_modules.includes(appId);
+    }
+    return appId === currentApp;
   };
 
   // Render logo aplikasi dengan fallback ikon FontAwesome
@@ -384,6 +394,11 @@ export default function AppSwitcher({ currentApp = "sarpras" }: AppSwitcherProps
   const cbtApp = apps.cbt || DEFAULT_ECOSYSTEM_APPS.cbt;
 
   const visibleCount = ["siak", "keuangan", "perpustakaan", "sarpras", "pkl", "cbt"].filter(isModuleVisible).length;
+
+  // Sembunyikan AppSwitcher otomatis jika user hanya punya akses ke 1 modul
+  if (visibleCount <= 1) {
+    return null;
+  }
   const popoverWidthClass =
     visibleCount <= 2
       ? "w-[280px] sm:w-[320px]"

@@ -32,6 +32,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import Swal from "sweetalert2";
 import QRCode from "qrcode";
+import { resolveQrBaseUrl } from "@/lib/qrUrl";
 import DashboardShell from "@/components/DashboardShell";
 import { useSarpras } from "@/context/SarprasContext";
 
@@ -598,7 +599,7 @@ export default function BarangInventarisPage() {
 
   // Helper: Render Stiker QR Barang Lengkap (termasuk Nama Barang, Ruangan & Warna Kondisi) ke Canvas PNG
   const renderItemStickerToDataUrl = async (it: any): Promise<string> => {
-    const baseUrl = settings?.qr_base_url || window.location.origin || "http://localhost:3003";
+    const baseUrl = resolveQrBaseUrl(settings?.qr_base_url);
     const scanUrl = `${baseUrl}/scan/item/${it.qr_code_hash || it.item_code}`;
     const rawQrDataUrl = await QRCode.toDataURL(scanUrl, {
       width: 420,
@@ -792,7 +793,7 @@ export default function BarangInventarisPage() {
     setIsBulkItemQrOpen(true);
     setBulkItemLoading(true);
     try {
-      const baseUrl = settings?.qr_base_url || window.location.origin || "http://localhost:3003";
+      const baseUrl = resolveQrBaseUrl(settings?.qr_base_url);
       const map: Record<number, string> = {};
       for (const it of items) {
         const scanUrl = `${baseUrl}/scan/item/${it.qr_code_hash || it.item_code}`;

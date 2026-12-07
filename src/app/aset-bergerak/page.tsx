@@ -29,6 +29,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import Swal from "sweetalert2";
 import QRCode from "qrcode";
+import { resolveQrBaseUrl } from "@/lib/qrUrl";
 import DashboardShell from "@/components/DashboardShell";
 import { useSarpras } from "@/context/SarprasContext";
 
@@ -601,7 +602,8 @@ export default function AsetBergerakPage() {
   const handleOpenQrModal = async (it: Item) => {
     setSelectedQrItem(it);
     try {
-      const scanUrl = `${window.location.origin}/scan/item/${encodeURIComponent(it.item_code)}`;
+      const baseUrl = resolveQrBaseUrl(settings?.qr_base_url);
+      const scanUrl = `${baseUrl}/scan/item/${encodeURIComponent(it.item_code)}`;
       const qrData = await QRCode.toDataURL(scanUrl, {
         margin: 1,
         width: 300,

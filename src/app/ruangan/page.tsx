@@ -26,6 +26,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import Swal from "sweetalert2";
 import QRCode from "qrcode";
+import { resolveQrBaseUrl } from "@/lib/qrUrl";
 import DashboardShell from "@/components/DashboardShell";
 import { useSarpras } from "@/context/SarprasContext";
 import KirPrintModal from "@/components/KirPrintModal";
@@ -278,9 +279,7 @@ export default function RuanganPage() {
 
   // Helper: Render Stiker QR Pintu Ruangan lengkap dengan Nama Ruangan ke Canvas
   const renderRoomStickerToDataUrl = async (room: Room): Promise<string> => {
-    const baseUrl =
-      settings?.qr_base_url ||
-      (typeof window !== "undefined" ? window.location.origin : "http://localhost:3003");
+    const baseUrl = resolveQrBaseUrl(settings?.qr_base_url);
     const scanUrl = `${baseUrl}/scan/room/${encodeURIComponent(room.room_code)}`;
     const schoolName = (settings?.school_name || "SMA NEGERI 4 SINGARAJA").toUpperCase();
 
@@ -426,9 +425,7 @@ export default function RuanganPage() {
     setIsBulkQrOpen(true);
     setBulkLoading(true);
     try {
-      const baseUrl =
-        settings?.qr_base_url ||
-        (typeof window !== "undefined" ? window.location.origin : "http://localhost:3003");
+      const baseUrl = resolveQrBaseUrl(settings?.qr_base_url);
       const newMap: Record<number, string> = {};
       for (const r of rooms) {
         const scanUrl = `${baseUrl}/scan/room/${encodeURIComponent(r.room_code)}`;
