@@ -114,6 +114,7 @@ interface AppSwitcherProps {
 }
 
 export default function AppSwitcher({ currentApp = "sarpras" }: AppSwitcherProps) {
+  const [mounted, setMounted] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [apps, setApps] = useState<Record<string, AppInfo>>(DEFAULT_ECOSYSTEM_APPS);
   const [schoolType, setSchoolType] = useState<string>("SMA");
@@ -185,6 +186,7 @@ export default function AppSwitcher({ currentApp = "sarpras" }: AppSwitcherProps
 
   // Ambil branding dinamis dari backend dengan cache localStorage
   useEffect(() => {
+    setMounted(true);
     try {
       const cached = localStorage.getItem("ecosystem_apps_branding");
       if (cached) {
@@ -395,8 +397,8 @@ export default function AppSwitcher({ currentApp = "sarpras" }: AppSwitcherProps
 
   const visibleCount = ["siak", "keuangan", "perpustakaan", "sarpras", "pkl", "cbt"].filter(isModuleVisible).length;
 
-  // Sembunyikan AppSwitcher otomatis jika user hanya punya akses ke 1 modul
-  if (visibleCount <= 1) {
+  // Sembunyikan AppSwitcher saat SSR (hindari hydration mismatch) dan otomatis jika user hanya punya akses ke 1 modul
+  if (!mounted || visibleCount <= 1) {
     return null;
   }
   const popoverWidthClass =
